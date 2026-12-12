@@ -73,9 +73,9 @@ def test_is_default_name_spelling(
 
 @pytest.mark.parametrize("ir_type", [SSAValue, Block])
 @pytest.mark.parametrize(
-    "name, expected",
+    "name_spelling, expected",
     [
-        ("", True),
+        ("", False),
         ("test", True),
         ("-2", True),
         ("test123", True),
@@ -93,7 +93,9 @@ def test_is_default_name_spelling(
         ("%2", False),
         ('"', False),
         ("::", False),
-        ("42", False),
+        ("42", True),
+        ("0", True),
+        ("01", True),
         ("42_1", False),
         ("1hello", False),
         ("aé", False),
@@ -101,15 +103,64 @@ def test_is_default_name_spelling(
         ("a_\u0661", False),
     ],
 )
-def test_is_valid_name(
-    ir_type: type[SSAValue] | type[Block], name: str, expected: bool
+def test_is_valid_name_spelling(
+    ir_type: type[SSAValue] | type[Block],
+    name_spelling: str,
+    expected: bool,
 ):
-    assert ir_type.is_valid_name(name) is expected
+    assert ir_type.is_valid_name_spelling(name_spelling) is expected
+    with pytest.deprecated_call(match="is_valid_name_spelling"):
+        assert ir_type.is_valid_name(name=name_spelling) is expected  # pyright: ignore[reportDeprecated]
 
 
 @pytest.mark.parametrize("ir_type", [SSAValue, Block])
 @pytest.mark.parametrize(
-    "name, expected",
+    "name_hint, expected",
+    [
+        ("", True),
+        ("test", True),
+        ("-2", True),
+        ("test123", True),
+        ("kebab-case-name", True),
+        ("_", True),
+        ("$a._-9", True),
+        ("x_", True),
+        ("x_1a", True),
+        ("bb", True),
+        ("bb1a", True),
+        ("bb1_1a", True),
+        ("bb0", True),
+        ("bb1", True),
+        ("bb42", True),
+        ("bb01", True),
+        ("bb1_1", False),
+        ("&", False),
+        ("#", False),
+        ("%2", False),
+        ('"', False),
+        ("::", False),
+        ("42", False),
+        ("42_1", False),
+        ("1hello", False),
+        ("aé", False),
+        ("a²", False),
+        ("a_\u0661", False),
+        ("x_1", False),
+        ("x_1_2", False),
+        ("_0", False),
+    ],
+)
+def test_is_valid_name_hint(
+    ir_type: type[SSAValue] | type[Block],
+    name_hint: str,
+    expected: bool,
+):
+    assert ir_type.is_valid_name_hint(name_hint) is expected
+
+
+@pytest.mark.parametrize("ir_type", [SSAValue, Block])
+@pytest.mark.parametrize(
+    "name_spelling, expected",
     [
         ("", ""),
         ("hello", "hello"),
@@ -126,22 +177,37 @@ def test_is_valid_name(
         ("42", ""),
         ("01", ""),
         ("bb1", "bb1"),
+        ("bb1_1_2", "bb1"),
     ],
 )
-def test_extract_valid_name(
-    ir_type: type[SSAValue] | type[Block], name: str, expected: str
+def test_extract_valid_name_hint(
+    ir_type: type[SSAValue] | type[Block], name_spelling: str, expected: str
 ):
-    assert ir_type.extract_valid_name(name) == expected
+    name_hint = ir_type.extract_valid_name_hint(name_spelling)
+    assert name_hint == expected
+    assert ir_type.is_valid_name_hint(name_hint)
+    with pytest.deprecated_call(match="extract_valid_name_hint"):
+        assert ir_type.extract_valid_name(name=name_spelling) == expected  # pyright: ignore[reportDeprecated]
 
 
 @pytest.mark.parametrize("ir_type", [SSAValue, Block])
-@pytest.mark.parametrize("name", ["42_1", "1hello", "aé", "\u0661", "²"])
-def test_extract_valid_name_invalid(ir_type: type[SSAValue] | type[Block], name: str):
+@pytest.mark.parametrize("name_spelling", ["42_1", "1hello", "aé", "\u0661", "²"])
+def test_extract_valid_name_hint_invalid(
+    ir_type: type[SSAValue] | type[Block], name_spelling: str
+):
     with pytest.raises(
         ValueError,
-        match=re.escape(f"Invalid {ir_type.__name__} name format `{name}`."),
+        match=re.escape(f"Invalid {ir_type.__name__} name format `{name_spelling}`."),
     ):
-        ir_type.extract_valid_name(name)
+        ir_type.extract_valid_name_hint(name_spelling)
+    with pytest.deprecated_call(match="extract_valid_name_hint"):
+        with pytest.raises(
+            ValueError,
+            match=re.escape(
+                f"Invalid {ir_type.__name__} name format `{name_spelling}`."
+            ),
+        ):
+            ir_type.extract_valid_name(name=name_spelling)  # pyright: ignore[reportDeprecated]
 
 
 @pytest.mark.parametrize("block", [Block, Block()])
@@ -165,11 +231,12 @@ def test_is_default_block_name_deprecated(
         assert block.is_default_block_name(name_spelling) is expected  # pyright: ignore[reportDeprecated]
 
 
-def test_none_name_validation_deprecated():
-    with pytest.warns(DeprecationWarning, match="Passing None to is_valid_name"):
-        assert SSAValue.is_valid_name(None)
-    with pytest.warns(DeprecationWarning, match="Passing None to extract_valid_name"):
-        assert SSAValue.extract_valid_name(None) is None  # pyright: ignore[reportDeprecated]
+@pytest.mark.parametrize("ir_type", [SSAValue, Block])
+def test_none_name_validation_deprecated(ir_type: type[SSAValue] | type[Block]):
+    with pytest.deprecated_call(match="extract_valid_name_hint"):
+        assert ir_type.extract_valid_name(None) is None  # pyright: ignore[reportDeprecated]
+    with pytest.deprecated_call(match="Passing None to extract_valid_name_hint"):
+        assert ir_type.extract_valid_name_hint(None) is None  # pyright: ignore[reportDeprecated]
 
 
 @pytest.fixture(params=["result", "argument", "block"])

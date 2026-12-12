@@ -81,15 +81,15 @@ class Builder(BuilderListener):
         return self._name_hint
 
     @name_hint.setter
-    def name_hint(self, name: str | None) -> None:
-        if name is None:
+    def name_hint(self, name_spelling: str | None) -> None:
+        if name_spelling is None:
             warnings.warn(
                 "Setting name_hint to None is deprecated. Use an empty string instead.",
                 DeprecationWarning,
                 stacklevel=2,
             )
-            name = ""
-        self._name_hint = SSAValue.extract_valid_name(name)
+            name_spelling = ""
+        self._name_hint = SSAValue.extract_valid_name_hint(name_spelling)
 
     def insert(
         self,

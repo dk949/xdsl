@@ -512,20 +512,20 @@ class IRWithName(ABC):
         """
         The preferred printed name, or an empty string for no hint.
         Assigning None is deprecated and clears the hint.
-        Assigned names are transformed with `extract_valid_name`.
+        Assigned spellings are transformed with `extract_valid_name_hint`.
         """
         return self._name
 
     @name_hint.setter
-    def name_hint(self, name: str | None) -> None:
-        if name is None:
+    def name_hint(self, name_spelling: str | None) -> None:
+        if name_spelling is None:
             warnings.warn(
                 "Setting name_hint to None is deprecated. Use an empty string instead.",
                 DeprecationWarning,
                 stacklevel=2,
             )
-            name = ""
-        self._name = self.extract_valid_name(name)
+            name_spelling = ""
+        self._name = self.extract_valid_name_hint(name_spelling)
 
     @staticmethod
     @abstractmethod
@@ -533,54 +533,88 @@ class IRWithName(ABC):
         """Whether the spelling matches the default format used for an empty name hint."""
 
     @classmethod
-    def is_valid_name(cls, name: str | None) -> bool:
+    @deprecated("Please use is_valid_name_spelling(name_spelling)")
+    def is_valid_name(cls, name: str) -> bool:
+        """Deprecated alias for is_valid_name_spelling."""
+        return cls.is_valid_name_spelling(name)
+
+    @staticmethod
+    def is_valid_name_spelling(name_spelling: str) -> bool:
         """
-        Returns `True` for an empty hint or a valid non-numeric identifier.
-        Passing None is deprecated, but still returns `True`.
+        Whether the spelling is a syntactically valid SSA value or block identifier.
+
+        Spellings exclude the leading `%` or `^` and any SSA value tuple index.
+        Numeric spellings are valid. An empty string is not a valid spelling.
         """
-        if name is None:
-            warnings.warn(
-                "Passing None to is_valid_name is deprecated. Use an empty string instead.",
-                DeprecationWarning,
-                stacklevel=2,
-            )
-            return True
-        return not name or (
-            SUFFIX_ID.fullmatch(name) is not None and not name.isdecimal()
+        return SUFFIX_ID.fullmatch(name_spelling) is not None
+
+    @classmethod
+    def is_valid_name_hint(cls, name_hint: str) -> bool:
+        """
+        Whether the hint is valid for storage without normalization.
+
+        An empty string represents no hint. Non-empty hints must be valid
+        non-numeric spellings without trailing disambiguation suffixes.
+        Default block spellings such as `bb1` are valid hints.
+
+        The name_hint setter also accepts spellings that require normalization.
+        """
+        return not name_hint or (
+            cls.is_valid_name_spelling(name_hint)
+            and not name_hint.isdecimal()
+            and _NAME_HINT_SUFFIX_PATTERN.search(name_hint) is None
         )
 
     @overload
     @classmethod
+    @deprecated("Please use extract_valid_name_hint(name_spelling)")
     def extract_valid_name(cls, name: str) -> str: ...
 
     @overload
     @classmethod
-    @deprecated("Pass an empty string instead of None to extract_valid_name.")
+    @deprecated(
+        "Please use extract_valid_name_hint with an empty string instead of None."
+    )
     def extract_valid_name(cls, name: None) -> None: ...
 
     @classmethod
+    @deprecated("Please use extract_valid_name_hint(name_spelling)")
     def extract_valid_name(cls, name: str | None) -> str | None:
+        return None if name is None else cls.extract_valid_name_hint(name)
+
+    @overload
+    @classmethod
+    def extract_valid_name_hint(cls, name_spelling: str) -> str: ...
+
+    @overload
+    @classmethod
+    @deprecated("Pass an empty string instead of None to extract_valid_name_hint.")
+    def extract_valid_name_hint(cls, name_spelling: None) -> None: ...
+
+    @classmethod
+    def extract_valid_name_hint(cls, name_spelling: str | None) -> str | None:
         """
-        If the name is valid, removes all trailing `_N` disambiguation suffixes.
-        An empty string is returned for `None`, `""`, and ascii decimal inputs.
+        If the spelling is valid, removes all trailing `_N` disambiguation suffixes.
+        An empty string is returned for `""` and ASCII decimal inputs.
+        Passing None is deprecated and returns None.
         Raises ValueError otherwise.
         """
-        if name is None:
+        if name_spelling is None:
             warnings.warn(
-                "Passing None to extract_valid_name is deprecated. Use an empty string instead.",
+                "Passing None to extract_valid_name_hint is deprecated. Use an empty string instead.",
                 DeprecationWarning,
                 stacklevel=2,
             )
             return
-        if not name or (name.isascii() and name.isdecimal()):
+        if not name_spelling or (name_spelling.isascii() and name_spelling.isdecimal()):
             return ""
-        if not cls.is_valid_name(name):
+        if not cls.is_valid_name_spelling(name_spelling):
             raise ValueError(
-                f"Invalid {cls.__name__} name format `{name}`.",
+                f"Invalid {cls.__name__} name format `{name_spelling}`.",
                 r"Make sure names contain only characters of [A-Za-z0-9_$.-] and don't start with a number.",
             )
 
-        return _NAME_HINT_SUFFIX_PATTERN.sub("", name)
+        return _NAME_HINT_SUFFIX_PATTERN.sub("", name_spelling)
 
 
 @dataclass(eq=False)
