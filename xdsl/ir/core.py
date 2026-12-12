@@ -505,7 +505,17 @@ _NAME_HINT_SUFFIX_PATTERN = re.compile(r"(?:_[0-9]+)+$")
 
 @dataclass(eq=False)
 class IRWithName(ABC):
-    _name: str = field(init=False, default="")
+    """
+    An IR object with a name hint used to choose its textual name spelling.
+
+    Multiple objects with the same hint are printed with distinct spellings in the
+    textual format.
+    When the name hint is empty, spellings are printed with the default format.
+    When the name hint is not empty, a `_1`, `_2`, ... suffix is appended.
+    When parsing, such suffixes are removed.
+    """
+
+    _name_hint: str = field(init=False, default="")
 
     @property
     def name_hint(self) -> str:
@@ -514,7 +524,7 @@ class IRWithName(ABC):
         Assigning None is deprecated and clears the hint.
         Assigned spellings are transformed with `extract_valid_name_hint`.
         """
-        return self._name
+        return self._name_hint
 
     @name_hint.setter
     def name_hint(self, name_spelling: str | None) -> None:
@@ -525,7 +535,7 @@ class IRWithName(ABC):
                 stacklevel=2,
             )
             name_spelling = ""
-        self._name = self.extract_valid_name_hint(name_spelling)
+        self._name_hint = self.extract_valid_name_hint(name_spelling)
 
     @staticmethod
     @abstractmethod
@@ -610,8 +620,8 @@ class IRWithName(ABC):
             return ""
         if not cls.is_valid_name_spelling(name_spelling):
             raise ValueError(
-                f"Invalid {cls.__name__} name format `{name_spelling}`.",
-                r"Make sure names contain only characters of [A-Za-z0-9_$.-] and don't start with a number.",
+                f"Invalid {cls.__name__} name hint format `{name_spelling}`.",
+                r"Make sure name hints contain only characters of [A-Za-z0-9_$.-] and don't start with a number.",
             )
 
         return _NAME_HINT_SUFFIX_PATTERN.sub("", name_spelling)

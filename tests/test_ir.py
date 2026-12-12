@@ -197,14 +197,16 @@ def test_extract_valid_name_hint_invalid(
 ):
     with pytest.raises(
         ValueError,
-        match=re.escape(f"Invalid {ir_type.__name__} name format `{name_spelling}`."),
+        match=re.escape(
+            f"Invalid {ir_type.__name__} name hint format `{name_spelling}`."
+        ),
     ):
         ir_type.extract_valid_name_hint(name_spelling)
     with pytest.deprecated_call(match="extract_valid_name_hint"):
         with pytest.raises(
             ValueError,
             match=re.escape(
-                f"Invalid {ir_type.__name__} name format `{name_spelling}`."
+                f"Invalid {ir_type.__name__} name hint format `{name_spelling}`."
             ),
         ):
             ir_type.extract_valid_name(name=name_spelling)  # pyright: ignore[reportDeprecated]
@@ -274,7 +276,7 @@ def test_numeric_name_hint_clears_previous(
 
 def test_invalid_name_hint_preserves_previous(ir_with_name: SSAValue | Block):
     ir_with_name.name_hint = "previous"
-    with pytest.raises(ValueError, match=r"Invalid .* name format"):
+    with pytest.raises(ValueError, match=r"Invalid .* name hint format"):
         ir_with_name.name_hint = "%name"
     assert ir_with_name.name_hint == "previous"
 
