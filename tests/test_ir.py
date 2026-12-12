@@ -122,6 +122,10 @@ def test_is_valid_name(
         ("_", "_"),
         ("_0", ""),
         ("_0_1", ""),
+        ("0", ""),
+        ("42", ""),
+        ("01", ""),
+        ("bb1", "bb1"),
     ],
 )
 def test_extract_valid_name(
@@ -131,7 +135,7 @@ def test_extract_valid_name(
 
 
 @pytest.mark.parametrize("ir_type", [SSAValue, Block])
-@pytest.mark.parametrize("name", ["1hello", "aé"])
+@pytest.mark.parametrize("name", ["42_1", "1hello", "aé", "\u0661", "²"])
 def test_extract_valid_name_invalid(ir_type: type[SSAValue] | type[Block], name: str):
     with pytest.raises(
         ValueError,
@@ -190,6 +194,15 @@ def test_name_hint(ir_with_name: SSAValue | Block):
 def test_name_hint_normalization(ir_with_name: SSAValue | Block):
     ir_with_name.name_hint = "named_1_2"
     assert ir_with_name.name_hint == "named"
+
+
+@pytest.mark.parametrize("name_spelling", ["0", "42", "01"])
+def test_numeric_name_hint_clears_previous(
+    ir_with_name: SSAValue | Block, name_spelling: str
+):
+    ir_with_name.name_hint = "previous"
+    ir_with_name.name_hint = name_spelling
+    assert ir_with_name.name_hint == ""
 
 
 def test_invalid_name_hint_preserves_previous(ir_with_name: SSAValue | Block):

@@ -511,10 +511,8 @@ class IRWithName(ABC):
     def name_hint(self) -> str:
         """
         The preferred printed name, or an empty string for no hint.
-
-        Assign an empty string to clear the hint, and use truthiness to test whether
-        a hint is present. Assigning None is deprecated and also clears the hint.
-        All trailing numeric suffixes are stripped when assigning a hint.
+        Assigning None is deprecated and clears the hint.
+        Assigned names are transformed with `extract_valid_name`.
         """
         return self._name
 
@@ -564,7 +562,7 @@ class IRWithName(ABC):
     def extract_valid_name(cls, name: str | None) -> str | None:
         """
         If the name is valid, removes all trailing `_N` disambiguation suffixes.
-        An empty string represents no hint. Passing None is deprecated and returns None.
+        An empty string is returned for `None`, `""`, and ascii decimal inputs.
         Raises ValueError otherwise.
         """
         if name is None:
@@ -574,7 +572,7 @@ class IRWithName(ABC):
                 stacklevel=2,
             )
             return
-        if not name:
+        if not name or (name.isascii() and name.isdecimal()):
             return ""
         if not cls.is_valid_name(name):
             raise ValueError(
