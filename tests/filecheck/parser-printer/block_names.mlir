@@ -78,6 +78,45 @@ builtin.module {
 
 // -----
 
+// All `_N` suffixes are dropped, also if they're after a default name.
+builtin.module {
+  "test.op"() ({
+    "test.termop"() [^bb0_1] : () -> ()
+  ^bb0_1:
+    "test.termop"() [^bb1_1] : () -> ()
+  ^bb1_1:
+    "test.termop"() [^entry_1] : () -> ()
+  ^entry_1:
+    "test.termop"() [^exit] : () -> ()
+  ^exit:
+    "test.termop"() [^entry_1_2] : () -> ()
+  ^entry_1_2:
+    "test.termop"() [^entry_3, ^bb0_1] : () -> ()
+  ^entry_3:
+    "test.termop"() [^entry_1, ^entry_1_2] : () -> ()
+  }) : () -> ()
+}
+
+// CHECK:      builtin.module {
+// CHECK-NEXT:   "test.op"() ({
+// CHECK-NEXT:     "test.termop"() [^bb1] : () -> ()
+// CHECK-NEXT:   ^bb1:
+// CHECK-NEXT:     "test.termop"() [^bb2] : () -> ()
+// CHECK-NEXT:   ^bb2:
+// CHECK-NEXT:     "test.termop"() [^entry] : () -> ()
+// CHECK-NEXT:   ^entry:
+// CHECK-NEXT:     "test.termop"() [^exit] : () -> ()
+// CHECK-NEXT:   ^exit:
+// CHECK-NEXT:     "test.termop"() [^entry_1] : () -> ()
+// CHECK-NEXT:   ^entry_1:
+// CHECK-NEXT:     "test.termop"() [^entry_2, ^bb1] : () -> ()
+// CHECK-NEXT:   ^entry_2:
+// CHECK-NEXT:     "test.termop"() [^entry, ^entry_1] : () -> ()
+// CHECK-NEXT:   }) : () -> ()
+// CHECK-NEXT: }
+
+// -----
+
 // A suffixed label appearing before its base label must normalize in one pass.
 // Forward, backward, and self references still use the full source label.
 builtin.module {

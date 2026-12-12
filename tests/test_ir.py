@@ -160,29 +160,36 @@ def test_is_valid_name_hint(
 
 @pytest.mark.parametrize("ir_type", [SSAValue, Block])
 @pytest.mark.parametrize(
-    "name_spelling, expected",
+    "name_spelling, ssa_expected, block_expected",
     [
-        ("", ""),
-        ("hello", "hello"),
-        ("hello_1", "hello"),
-        ("hello_1_2", "hello"),
-        ("hello_", "hello_"),
-        ("hello__1", "hello_"),
-        ("hello_1a", "hello_1a"),
-        ("hello_1a_2", "hello_1a"),
-        ("_", "_"),
-        ("_0", ""),
-        ("_0_1", ""),
-        ("0", ""),
-        ("42", ""),
-        ("01", ""),
-        ("bb1", "bb1"),
-        ("bb1_1_2", "bb1"),
+        ("", "", ""),
+        ("hello", "hello", "hello"),
+        ("hello_1", "hello", "hello"),
+        ("hello_1_2", "hello", "hello"),
+        ("hello_", "hello_", "hello_"),
+        ("hello__1", "hello_", "hello_"),
+        ("hello_1a", "hello_1a", "hello_1a"),
+        ("hello_1a_2", "hello_1a", "hello_1a"),
+        ("_", "_", "_"),
+        ("_0", "", ""),
+        ("_0_1", "", ""),
+        ("0", "", ""),
+        ("42", "", ""),
+        ("01", "", ""),
+        ("bb1", "bb1", ""),
+        ("bb01", "bb01", ""),
+        ("bb1_1_2", "bb1", ""),
+        ("bb", "bb", "bb"),
+        ("bb1a_1", "bb1a", "bb1a"),
     ],
 )
 def test_extract_valid_name_hint(
-    ir_type: type[SSAValue] | type[Block], name_spelling: str, expected: str
+    ir_type: type[SSAValue] | type[Block],
+    name_spelling: str,
+    ssa_expected: str,
+    block_expected: str,
 ):
+    expected = ssa_expected if ir_type is SSAValue else block_expected
     name_hint = ir_type.extract_valid_name_hint(name_spelling)
     assert name_hint == expected
     assert ir_type.is_valid_name_hint(name_hint)
