@@ -567,11 +567,12 @@ class IRWithName(ABC):
 
         An empty string represents no hint. Non-empty hints must be valid
         non-numeric spellings without trailing disambiguation suffixes.
-        Default block spellings such as `bb1` are valid hints.
+        Default names are not valid hints.
         """
         return not name_hint or (
             cls.is_valid_name_spelling(name_hint)
             and not name_hint.isdecimal()
+            and not cls.is_default_name_spelling(name_hint)
             and _NAME_HINT_SUFFIX_PATTERN.search(name_hint) is None
         )
 

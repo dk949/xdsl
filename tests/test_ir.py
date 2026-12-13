@@ -115,46 +115,48 @@ def test_is_valid_name_spelling(
 
 @pytest.mark.parametrize("ir_type", [SSAValue, Block])
 @pytest.mark.parametrize(
-    "name_hint, expected",
+    "name_hint, ssa_expected, block_expected",
     [
-        ("", True),
-        ("test", True),
-        ("-2", True),
-        ("test123", True),
-        ("kebab-case-name", True),
-        ("_", True),
-        ("$a._-9", True),
-        ("x_", True),
-        ("x_1a", True),
-        ("bb", True),
-        ("bb1a", True),
-        ("bb1_1a", True),
-        ("bb0", True),
-        ("bb1", True),
-        ("bb42", True),
-        ("bb01", True),
-        ("bb1_1", False),
-        ("&", False),
-        ("#", False),
-        ("%2", False),
-        ('"', False),
-        ("::", False),
-        ("42", False),
-        ("42_1", False),
-        ("1hello", False),
-        ("aé", False),
-        ("a²", False),
-        ("a_\u0661", False),
-        ("x_1", False),
-        ("x_1_2", False),
-        ("_0", False),
+        ("", True, True),
+        ("test", True, True),
+        ("-2", True, True),
+        ("test123", True, True),
+        ("kebab-case-name", True, True),
+        ("_", True, True),
+        ("$a._-9", True, True),
+        ("x_", True, True),
+        ("x_1a", True, True),
+        ("bb", True, True),
+        ("bb1a", True, True),
+        ("bb1_1a", True, True),
+        ("bb0", True, False),
+        ("bb1", True, False),
+        ("bb42", True, False),
+        ("bb01", True, False),
+        ("bb1_1", False, False),
+        ("&", False, False),
+        ("#", False, False),
+        ("%2", False, False),
+        ('"', False, False),
+        ("::", False, False),
+        ("42", False, False),
+        ("42_1", False, False),
+        ("1hello", False, False),
+        ("aé", False, False),
+        ("a²", False, False),
+        ("a_\u0661", False, False),
+        ("x_1", False, False),
+        ("x_1_2", False, False),
+        ("_0", False, False),
     ],
 )
 def test_is_valid_name_hint(
     ir_type: type[SSAValue] | type[Block],
     name_hint: str,
-    expected: bool,
+    ssa_expected: bool,
+    block_expected: bool,
 ):
+    expected = ssa_expected if ir_type is SSAValue else block_expected
     assert ir_type.is_valid_name_hint(name_hint) is expected
     if expected:
         ir_type.validate_name_hint(name_hint)
@@ -282,13 +284,6 @@ def test_invalid_name_hint_preserves_previous(
     with pytest.raises(ValueError, match=r"Invalid .* name hint"):
         ir_with_name.name_hint = name_hint
     assert ir_with_name.name_hint == "previous"
-
-
-@pytest.mark.parametrize("name_hint", ["bb0", "bb1"])
-def test_default_block_name_hint_preserved(name_hint: str):
-    block = Block()
-    block.name_hint = name_hint
-    assert block.name_hint == name_hint
 
 
 def test_none_name_hint_deprecated(ir_with_name: SSAValue | Block):
