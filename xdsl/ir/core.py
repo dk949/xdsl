@@ -522,20 +522,22 @@ class IRWithName(ABC):
         """
         The preferred printed name, or an empty string for no hint.
         Assigning None is deprecated and clears the hint.
-        Assigned spellings are transformed with `extract_valid_name_hint`.
+        Accepted hints are stored unchanged. Use `extract_valid_name_hint` to
+        normalize a spelling before assignment.
         """
         return self._name_hint
 
     @name_hint.setter
-    def name_hint(self, name_spelling: str | None) -> None:
-        if name_spelling is None:
+    def name_hint(self, name_hint: str | None) -> None:
+        if name_hint is None:
             warnings.warn(
                 "Setting name_hint to None is deprecated. Use an empty string instead.",
                 DeprecationWarning,
                 stacklevel=2,
             )
-            name_spelling = ""
-        self._name_hint = self.extract_valid_name_hint(name_spelling)
+            name_hint = ""
+        self.validate_name_hint(name_hint)
+        self._name_hint = name_hint
 
     @staticmethod
     @abstractmethod
@@ -566,8 +568,6 @@ class IRWithName(ABC):
         An empty string represents no hint. Non-empty hints must be valid
         non-numeric spellings without trailing disambiguation suffixes.
         Default block spellings such as `bb1` are valid hints.
-
-        The name_hint setter also accepts spellings that require normalization.
         """
         return not name_hint or (
             cls.is_valid_name_spelling(name_hint)
@@ -627,6 +627,12 @@ class IRWithName(ABC):
 
         name_hint = _NAME_HINT_SUFFIX_PATTERN.sub("", name_spelling)
         return "" if cls.is_default_name_spelling(name_hint) else name_hint
+
+    @classmethod
+    def validate_name_hint(cls, name_hint: str) -> None:
+        """Raise ValueError for an ineligible hint; an empty string clears it."""
+        if not cls.is_valid_name_hint(name_hint):
+            raise ValueError(f"Invalid {cls.__name__} name hint `{name_hint}`.")
 
 
 @dataclass(eq=False)

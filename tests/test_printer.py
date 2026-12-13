@@ -439,7 +439,7 @@ def test_print_clashing_names():
 def test_print_empty_block_name_hint():
     first = Block()
     second = Block()
-    first.name_hint = "_0"
+    first.name_hint = ""
     stream = StringIO()
     printer = Printer(stream=stream)
 
@@ -669,7 +669,7 @@ def test_print_default_block_name_spellings(hints: tuple[str, str, str]):
     """Default block spellings are discarded when extracting hints."""
     blocks = [Block() for _ in hints]
     for block, hint in zip(blocks, hints):
-        block.name_hint = hint
+        block.name_hint = Block.extract_valid_name_hint(hint)
     assert all(not block.name_hint for block in blocks)
 
     region = Region(blocks)
@@ -1286,7 +1286,7 @@ def test_get_printed_name():
     first = create_ssa_value(i32)
     second = create_ssa_value(i32)
     named = create_ssa_value(i32)
-    first.name_hint = "_0"
+    first.name_hint = ""
     named.name_hint = "named"
     stream = StringIO()
     printer = Printer(stream=stream)

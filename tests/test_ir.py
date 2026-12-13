@@ -156,6 +156,11 @@ def test_is_valid_name_hint(
     expected: bool,
 ):
     assert ir_type.is_valid_name_hint(name_hint) is expected
+    if expected:
+        ir_type.validate_name_hint(name_hint)
+    else:
+        with pytest.raises(ValueError, match=r"Invalid .* name hint"):
+            ir_type.validate_name_hint(name_hint)
 
 
 @pytest.mark.parametrize("ir_type", [SSAValue, Block])
@@ -267,25 +272,23 @@ def test_name_hint(ir_with_name: SSAValue | Block):
     assert ir_with_name.name_hint == ""
 
 
-def test_name_hint_normalization(ir_with_name: SSAValue | Block):
-    ir_with_name.name_hint = "named_1_2"
-    assert ir_with_name.name_hint == "named"
-
-
-@pytest.mark.parametrize("name_spelling", ["0", "42", "01"])
-def test_numeric_name_hint_clears_previous(
-    ir_with_name: SSAValue | Block, name_spelling: str
+@pytest.mark.parametrize(
+    "name_hint", ["%name", "named_1", "named_1_2", "_0", "0", "42", "01"]
+)
+def test_invalid_name_hint_preserves_previous(
+    ir_with_name: SSAValue | Block, name_hint: str
 ):
     ir_with_name.name_hint = "previous"
-    ir_with_name.name_hint = name_spelling
-    assert ir_with_name.name_hint == ""
-
-
-def test_invalid_name_hint_preserves_previous(ir_with_name: SSAValue | Block):
-    ir_with_name.name_hint = "previous"
-    with pytest.raises(ValueError, match=r"Invalid .* name hint format"):
-        ir_with_name.name_hint = "%name"
+    with pytest.raises(ValueError, match=r"Invalid .* name hint"):
+        ir_with_name.name_hint = name_hint
     assert ir_with_name.name_hint == "previous"
+
+
+@pytest.mark.parametrize("name_hint", ["bb0", "bb1"])
+def test_default_block_name_hint_preserved(name_hint: str):
+    block = Block()
+    block.name_hint = name_hint
+    assert block.name_hint == name_hint
 
 
 def test_none_name_hint_deprecated(ir_with_name: SSAValue | Block):
