@@ -42,6 +42,8 @@ builtin.module {
   ^bb42:
     "test.termop"() [^entry, ^42] : () -> ()
   ^entry:
+    "test.termop"() [^entry2] : () -> ()
+  ^entry2:
     "test.termop"() [^exit] : () -> ()
   ^exit:
     "test.termop"() [^bb1a] : () -> ()
@@ -62,6 +64,8 @@ builtin.module {
 // CHECK-NEXT:   ^bb3:
 // CHECK-NEXT:     "test.termop"() [^entry, ^bb1] : () -> ()
 // CHECK-NEXT:   ^entry:
+// CHECK-NEXT:     "test.termop"() [^entry2] : () -> ()
+// CHECK-NEXT:   ^entry2:
 // CHECK-NEXT:     "test.termop"() [^exit] : () -> ()
 // CHECK-NEXT:   ^exit:
 // CHECK-NEXT:     "test.termop"() [^bb1a] : () -> ()
