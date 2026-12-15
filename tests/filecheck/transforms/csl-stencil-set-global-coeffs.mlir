@@ -57,8 +57,8 @@
 // CHECK-NEXT:    %12 = memref.alloc() {alignment = 64 : i64} : memref<510xf32>
 // CHECK-NEXT:    csl.func @same_coeffs_but_reversed() {
 // CHECK-NEXT:      %this_comes_before_inserted_api_call = "test.op"() : () -> i1
-// CHECK-NEXT:      %north = arith.constant dense<[0.000000e+00, 3.141500e-01]> : memref<2xf32>
-// CHECK-NEXT:      %south = arith.constant dense<[0.000000e+00, 1.000000e+00]> : memref<2xf32>
+// CHECK-NEXT:      %north = arith.constant dense<[0.000000e+00, 1.000000e+00]> : memref<2xf32>
+// CHECK-NEXT:      %south = arith.constant dense<[0.000000e+00, 3.141500e-01]> : memref<2xf32>
 // CHECK-NEXT:      %east = arith.constant dense<[0.000000e+00, 1.000000e+00]> : memref<2xf32>
 // CHECK-NEXT:      %west = arith.constant dense<[0.000000e+00, 0.234567806]> : memref<2xf32>
 // CHECK-NEXT:      %13 = "csl.addressof"(%east) : (memref<2xf32>) -> !csl.ptr<memref<2xf32>, #csl<ptr_kind single>, #csl<ptr_const const>>

@@ -455,7 +455,7 @@
 // CHECK-NEXT:      %46 = "csl.member_call"(%34, %45, %44) <{field = "getRecvBufDsdByNeighbor"}> : (!csl.imported_module, !csl.direction, i16) -> !csl<dsd mem1d_dsd>
 // CHECK-NEXT:      %47 = builtin.unrealized_conversion_cast %46 : !csl<dsd mem1d_dsd> to memref<255xf32>
 // CHECK-NEXT:      %48 = arith.constant 1 : i16
-// CHECK-NEXT:      %49 = "csl.get_dir"() <{dir = #csl<dir_kind south>}> : () -> !csl.direction
+// CHECK-NEXT:      %49 = "csl.get_dir"() <{dir = #csl<dir_kind north>}> : () -> !csl.direction
 // CHECK-NEXT:      %50 = "csl.member_call"(%34, %49, %48) <{field = "getRecvBufDsdByNeighbor"}> : (!csl.imported_module, !csl.direction, i16) -> !csl<dsd mem1d_dsd>
 // CHECK-NEXT:      %51 = builtin.unrealized_conversion_cast %50 : !csl<dsd mem1d_dsd> to memref<255xf32>
 // CHECK-NEXT:      %52 = memref.subview %accumulator[%offset_1] [255] [1] : memref<510xf32> to memref<255xf32, strided<[1], offset: ?>>
@@ -633,8 +633,8 @@
 // CHECK-NEXT:    csl.func @for_body0() {
 // CHECK-NEXT:      %arg11 = csl.load_var(%24 : !csl.var<memref<511xf32>>) : memref<511xf32>
 // CHECK-NEXT:      %accumulator = memref.alloc() {alignment = 64 : i64} : memref<510xf32>
-// CHECK-NEXT:      %north = arith.constant dense<[0.000000e+00, 3.141500e-01]> : memref<2xf32>
-// CHECK-NEXT:      %south = arith.constant dense<[0.000000e+00, 1.000000e+00]> : memref<2xf32>
+// CHECK-NEXT:      %north = arith.constant dense<[0.000000e+00, 1.000000e+00]> : memref<2xf32>
+// CHECK-NEXT:      %south = arith.constant dense<[0.000000e+00, 3.141500e-01]> : memref<2xf32>
 // CHECK-NEXT:      %east = arith.constant dense<[0.000000e+00, 1.000000e+00]> : memref<2xf32>
 // CHECK-NEXT:      %west = arith.constant dense<[0.000000e+00, 0.234567806]> : memref<2xf32>
 // CHECK-NEXT:      %29 = "csl.addressof"(%east) : (memref<2xf32>) -> !csl.ptr<memref<2xf32>, #csl<ptr_kind single>, #csl<ptr_const const>>
@@ -658,7 +658,7 @@
 // CHECK-NEXT:      %39 = builtin.unrealized_conversion_cast %38 : !csl<dsd mem1d_dsd> to memref<510xf32>
 // CHECK-NEXT:      %40 = memref.subview %arg11_1[1] [510] [1] : memref<511xf32> to memref<510xf32, strided<[1], offset: 1>>
 // CHECK-NEXT:      %41 = arith.constant 1 : i16
-// CHECK-NEXT:      %42 = "csl.get_dir"() <{dir = #csl<dir_kind south>}> : () -> !csl.direction
+// CHECK-NEXT:      %42 = "csl.get_dir"() <{dir = #csl<dir_kind north>}> : () -> !csl.direction
 // CHECK-NEXT:      %43 = "csl.member_call"(%18, %42, %41) <{field = "getRecvBufDsdByNeighbor"}> : (!csl.imported_module, !csl.direction, i16) -> !csl<dsd mem1d_dsd>
 // CHECK-NEXT:      %44 = builtin.unrealized_conversion_cast %43 : !csl<dsd mem1d_dsd> to memref<510xf32>
 // CHECK-NEXT:      %45 = memref.subview %accumulator[%offset_1] [510] [1] : memref<510xf32> to memref<510xf32, strided<[1], offset: ?>>
