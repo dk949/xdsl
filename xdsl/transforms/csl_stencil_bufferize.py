@@ -18,6 +18,7 @@ from xdsl.dialects.builtin import (
     MemRefType,
     ModuleOp,
     TensorType,
+    UnitAttr,
 )
 from xdsl.ir import (
     Attribute,
@@ -453,15 +454,33 @@ class InjectApplyOutsIntoLinalgOuts(RewritePattern):
             rewriter.insert(
                 [arg_to_tensor, extract_slice_op], InsertPoint.before(linalg_op)
             )
-            rewriter.replace(
-                linalg_op,
-                type(linalg_op).build(
-                    operands=[linalg_op.inputs, [extract_slice_op.result]],
-                    result_types=linalg_op.result_types,
-                    regions=[linalg_op.detach_region(r) for r in linalg_op.regions],
-                    properties=linalg_op.properties,
-                    attributes=linalg_op.attributes,
-                ),
+            new_linalg_op = type(linalg_op).build(
+                operands=[linalg_op.inputs, [extract_slice_op.result]],
+                result_types=linalg_op.result_types,
+                regions=[linalg_op.detach_region(r) for r in linalg_op.regions],
+                properties=linalg_op.properties,
+                attributes=linalg_op.attributes,
+            )
+            rewriter.replace(linalg_op, new_linalg_op)
+
+            # the result is otherwise unused: materialize it into the dest buffer
+            # (in-place after bufferization) to keep the computation alive
+            insert_slice_op = tensor.InsertSliceOp.from_static_parameters(
+                new_linalg_op.results[0],
+                arg_to_tensor,
+                offsets,
+                yld_arg.type.get_shape(),
+            )
+            rewriter.insert(
+                [
+                    insert_slice_op,
+                    bufferization.MaterializeInDestinationOp.build(
+                        operands=[insert_slice_op.result, arg],
+                        result_types=[[]],
+                        properties={"restrict": UnitAttr(), "writable": UnitAttr()},
+                    ),
+                ],
+                InsertPoint.after(new_linalg_op),
             )
         if additional_args:
             rewriter.replace(yld, csl_stencil.YieldOp(*new_yield_args))

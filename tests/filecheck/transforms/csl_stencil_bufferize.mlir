@@ -65,6 +65,8 @@ builtin.module {
 // CHECK-NEXT:       %31 = bufferization.to_tensor %22 restrict writable : memref<512xf32>
 // CHECK-NEXT:       %32 = tensor.extract_slice %31[1] [510] [1] : tensor<512xf32> to tensor<510xf32>
 // CHECK-NEXT:       %33 = linalg.mul ins(%30, %26 : tensor<510xf32>, tensor<510xf32>) outs(%32 : tensor<510xf32>) -> tensor<510xf32>
+// CHECK-NEXT:       %34 = tensor.insert_slice %33 into %31[1] [510] [1] : tensor<510xf32> into tensor<512xf32>
+// CHECK-NEXT:       bufferization.materialize_in_destination %34 in restrict writable %22 : (tensor<512xf32>, memref<512xf32>) -> ()
 // CHECK-NEXT:       csl_stencil.yield
 // CHECK-NEXT:     }) to <[0, 0], [1, 1]>
 // CHECK-NEXT:     func.return
