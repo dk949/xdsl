@@ -370,7 +370,7 @@ func.func @fvtp2d_qi(%arg0: !stencil.field<?x?x?xf64>, %arg1: !stencil.field<?x?
 // MLIR-NEXT:      %6 = memref.subview %5[4, 4, 4] [64, 64, 64] [1, 1, 1] : memref<72x72x72xf64> to memref<64x64x64xf64, strided<[5184, 72, 1], offset: 21028>>
 // MLIR-NEXT:      %7 = "memref.cast"(%arg6) : (memref<?x?x?xf64>) -> memref<72x72x72xf64>
 // MLIR-NEXT:      %arg8_1 = memref.subview %7[4, 4, 4] [64, 65, 64] [1, 1, 1] : memref<72x72x72xf64> to memref<64x65x64xf64, strided<[5184, 72, 1], offset: 21028>>
-// MLIR-NEXT:      %8 = memref.subview %0[4, 4, 4] [64, 70, 64] [1, 1, 1] : memref<72x72x72xf64> to memref<64x70x64xf64, strided<[5184, 72, 1], offset: 21028>>
+// MLIR-NEXT:      %8 = memref.subview %0[4, 4, 4] [64, 67, 64] [1, 1, 1] : memref<72x72x72xf64> to memref<64x67x64xf64, strided<[5184, 72, 1], offset: 21028>>
 // MLIR-NEXT:      %9 = memref.subview %1[4, 4, 4] [64, 65, 64] [1, 1, 1] : memref<72x72x72xf64> to memref<64x65x64xf64, strided<[5184, 72, 1], offset: 21028>>
 // MLIR-NEXT:      %10 = memref.subview %2[4, 4, 4] [64, 64, 64] [1, 1, 1] : memref<72x72x72xf64> to memref<64x64x64xf64, strided<[5184, 72, 1], offset: 21028>>
 // MLIR-NEXT:      %11 = memref.subview %3[4, 4, 4] [64, 65, 64] [1, 1, 1] : memref<72x72x72xf64> to memref<64x65x64xf64, strided<[5184, 72, 1], offset: 21028>>
@@ -393,15 +393,15 @@ func.func @fvtp2d_qi(%arg0: !stencil.field<?x?x?xf64>, %arg1: !stencil.field<?x?
 // MLIR-NEXT:        %26 = arith.divf %one, %twelve : f64
 // MLIR-NEXT:        %27 = arith.constant -1 : index
 // MLIR-NEXT:        %28 = arith.addi %23, %27 : index
-// MLIR-NEXT:        %29 = memref.load %8[%22, %28, %24] : memref<64x70x64xf64, strided<[5184, 72, 1], offset: 21028>>
-// MLIR-NEXT:        %30 = memref.load %8[%22, %23, %24] : memref<64x70x64xf64, strided<[5184, 72, 1], offset: 21028>>
+// MLIR-NEXT:        %29 = memref.load %8[%22, %28, %24] : memref<64x67x64xf64, strided<[5184, 72, 1], offset: 21028>>
+// MLIR-NEXT:        %30 = memref.load %8[%22, %23, %24] : memref<64x67x64xf64, strided<[5184, 72, 1], offset: 21028>>
 // MLIR-NEXT:        %31 = arith.addf %29, %30 : f64
 // MLIR-NEXT:        %32 = arith.constant -2 : index
 // MLIR-NEXT:        %33 = arith.addi %23, %32 : index
-// MLIR-NEXT:        %34 = memref.load %8[%22, %33, %24] : memref<64x70x64xf64, strided<[5184, 72, 1], offset: 21028>>
+// MLIR-NEXT:        %34 = memref.load %8[%22, %33, %24] : memref<64x67x64xf64, strided<[5184, 72, 1], offset: 21028>>
 // MLIR-NEXT:        %35 = arith.constant 1 : index
 // MLIR-NEXT:        %36 = arith.addi %23, %35 : index
-// MLIR-NEXT:        %37 = memref.load %8[%22, %36, %24] : memref<64x70x64xf64, strided<[5184, 72, 1], offset: 21028>>
+// MLIR-NEXT:        %37 = memref.load %8[%22, %36, %24] : memref<64x67x64xf64, strided<[5184, 72, 1], offset: 21028>>
 // MLIR-NEXT:        %38 = arith.addf %34, %37 : f64
 // MLIR-NEXT:        %39 = arith.mulf %25, %31 : f64
 // MLIR-NEXT:        %40 = arith.mulf %26, %38 : f64
@@ -423,7 +423,7 @@ func.func @fvtp2d_qi(%arg0: !stencil.field<?x?x?xf64>, %arg1: !stencil.field<?x?
 // MLIR-NEXT:        %zero = arith.constant 0.000000e+00 : f64
 // MLIR-NEXT:        %one_1 = arith.constant 1.000000e+00 : f64
 // MLIR-NEXT:        %54 = memref.load %arg8[%51, %52, %53] : memref<64x67x64xf64, strided<[4288, 64, 1], offset: 64>>
-// MLIR-NEXT:        %55 = memref.load %8[%51, %52, %53] : memref<64x70x64xf64, strided<[5184, 72, 1], offset: 21028>>
+// MLIR-NEXT:        %55 = memref.load %8[%51, %52, %53] : memref<64x67x64xf64, strided<[5184, 72, 1], offset: 21028>>
 // MLIR-NEXT:        %56 = arith.subf %54, %55 : f64
 // MLIR-NEXT:        %57 = arith.constant 1 : index
 // MLIR-NEXT:        %58 = arith.addi %52, %57 : index
@@ -487,11 +487,11 @@ func.func @fvtp2d_qi(%arg0: !stencil.field<?x?x?xf64>, %arg1: !stencil.field<?x?
 // MLIR-NEXT:        %105 = scf.if %86 -> (f64) {
 // MLIR-NEXT:          %106 = arith.constant -1 : index
 // MLIR-NEXT:          %107 = arith.addi %75, %106 : index
-// MLIR-NEXT:          %108 = memref.load %8[%74, %107, %76] : memref<64x70x64xf64, strided<[5184, 72, 1], offset: 21028>>
+// MLIR-NEXT:          %108 = memref.load %8[%74, %107, %76] : memref<64x67x64xf64, strided<[5184, 72, 1], offset: 21028>>
 // MLIR-NEXT:          %109 = arith.addf %108, %104 : f64
 // MLIR-NEXT:          scf.yield %109 : f64
 // MLIR-NEXT:        } else {
-// MLIR-NEXT:          %110 = memref.load %8[%74, %75, %76] : memref<64x70x64xf64, strided<[5184, 72, 1], offset: 21028>>
+// MLIR-NEXT:          %110 = memref.load %8[%74, %75, %76] : memref<64x67x64xf64, strided<[5184, 72, 1], offset: 21028>>
 // MLIR-NEXT:          %111 = arith.addf %110, %104 : f64
 // MLIR-NEXT:          scf.yield %111 : f64
 // MLIR-NEXT:        }
@@ -526,7 +526,7 @@ func.func @fvtp2d_qi(%arg0: !stencil.field<?x?x?xf64>, %arg1: !stencil.field<?x?
 // MLIR-NEXT:      %135 = arith.constant 64 : index
 // MLIR-NEXT:      "scf.parallel"(%127, %128, %129, %133, %134, %135, %130, %131, %132) <{operandSegmentSizes = array<i32: 3, 3, 3, 0>}> ({
 // MLIR-NEXT:      ^bb0(%136: index, %137: index, %138: index):
-// MLIR-NEXT:        %139 = memref.load %8[%136, %137, %138] : memref<64x70x64xf64, strided<[5184, 72, 1], offset: 21028>>
+// MLIR-NEXT:        %139 = memref.load %8[%136, %137, %138] : memref<64x67x64xf64, strided<[5184, 72, 1], offset: 21028>>
 // MLIR-NEXT:        %140 = memref.load %12[%136, %137, %138] : memref<64x64x64xf64, strided<[5184, 72, 1], offset: 21028>>
 // MLIR-NEXT:        %141 = arith.mulf %139, %140 : f64
 // MLIR-NEXT:        %142 = memref.load %arg9_1[%136, %137, %138] : memref<64x65x64xf64, strided<[4160, 64, 1]>>
