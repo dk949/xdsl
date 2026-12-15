@@ -39,9 +39,9 @@ def get_dir_and_distance(
     elif offset[0] > 0:
         d = csl.Direction.WEST
     elif offset[1] < 0:
-        d = csl.Direction.NORTH
-    elif offset[1] > 0:
         d = csl.Direction.SOUTH
+    elif offset[1] > 0:
+        d = csl.Direction.NORTH
     else:
         raise ValueError(
             "Invalid offset, expecting 2-dimensional star-shape neighbor access"
