@@ -20,7 +20,7 @@ builtin.module {
 
 // CHECK:         func.func @stencil_init_float(%0: f64, %1: memref<?x?x?xf64>) {
 // CHECK-NEXT:      %2 = "memref.cast"(%1) : (memref<?x?x?xf64>) -> memref<70x70x70xf64>
-// CHECK-NEXT:      %3 = memref.subview %2[3, 3, 3] [64, 64, 60] [1, 1, 1] : memref<70x70x70xf64> to memref<64x64x60xf64, strided<[4900, 70, 1], offset: 14913>>
+// CHECK-NEXT:      %3 = memref.subview %2[3, 3, 3] [65, 66, 63] [1, 1, 1] : memref<70x70x70xf64> to memref<65x66x63xf64, strided<[4900, 70, 1], offset: 14913>>
 // CHECK-NEXT:      %4 = arith.constant 1 : index
 // CHECK-NEXT:      %5 = arith.constant 2 : index
 // CHECK-NEXT:      %6 = arith.constant 3 : index
@@ -34,7 +34,7 @@ builtin.module {
 // CHECK-NEXT:      ^bb0(%13: index, %14: index, %15: index):
 // CHECK-NEXT:        %16 = arith.constant 1.000000e+00 : f64
 // CHECK-NEXT:        %17 = arith.addf %0, %16 : f64
-// CHECK-NEXT:        memref.store %17, %3[%13, %14, %15] : memref<64x64x60xf64, strided<[4900, 70, 1], offset: 14913>>
+// CHECK-NEXT:        memref.store %17, %3[%13, %14, %15] : memref<65x66x63xf64, strided<[4900, 70, 1], offset: 14913>>
 // CHECK-NEXT:        scf.reduce
 // CHECK-NEXT:      }) : (index, index, index, index, index, index, index, index, index) -> ()
 // CHECK-NEXT:      func.return
@@ -96,7 +96,7 @@ builtin.module {
 // CHECK-NEXT:      %1 = "memref.cast"(%0) : (memref<?xf64>) -> memref<72xf64>
 // CHECK-NEXT:      %outc = "memref.cast"(%out) : (memref<?xf64>) -> memref<1024xf64>
 // CHECK-NEXT:      %outc_storeview = memref.subview %outc[0] [68] [1] : memref<1024xf64> to memref<68xf64, strided<[1]>>
-// CHECK-NEXT:      %2 = memref.subview %1[4] [69] [1] : memref<72xf64> to memref<69xf64, strided<[1], offset: 4>>
+// CHECK-NEXT:      %2 = memref.subview %1[4] [68] [1] : memref<72xf64> to memref<68xf64, strided<[1], offset: 4>>
 // CHECK-NEXT:      %3 = arith.constant 0 : index
 // CHECK-NEXT:      %4 = arith.constant 1 : index
 // CHECK-NEXT:      %5 = arith.constant 68 : index
@@ -104,7 +104,7 @@ builtin.module {
 // CHECK-NEXT:      ^bb0(%6: index):
 // CHECK-NEXT:        %7 = arith.constant -1 : index
 // CHECK-NEXT:        %8 = arith.addi %6, %7 : index
-// CHECK-NEXT:        %9 = memref.load %2[%8] : memref<69xf64, strided<[1], offset: 4>>
+// CHECK-NEXT:        %9 = memref.load %2[%8] : memref<68xf64, strided<[1], offset: 4>>
 // CHECK-NEXT:        memref.store %9, %outc_storeview[%6] : memref<68xf64, strided<[1]>>
 // CHECK-NEXT:        scf.reduce
 // CHECK-NEXT:      }) : (index, index, index) -> ()
@@ -129,7 +129,7 @@ builtin.module {
 // CHECK-NEXT:   %src_casted = "memref.cast"(%src) : (memref<?x?xf64>) -> memref<72x72xf64>
 // CHECK-NEXT:   %dst_casted = "memref.cast"(%dst) : (memref<?x?xf64>) -> memref<64x68xf64>
 // CHECK-NEXT:   %dst_casted_storeview = memref.subview %dst_casted[0, 0] [64, 68] [1, 1] : memref<64x68xf64> to memref<64x68xf64, strided<[68, 1]>>
-// CHECK-NEXT:   %src_casted_loadview = memref.subview %src_casted[4, 4] [65, 68] [1, 1] : memref<72x72xf64> to memref<65x68xf64, strided<[72, 1], offset: 292>>
+// CHECK-NEXT:   %src_casted_loadview = memref.subview %src_casted[4, 4] [64, 68] [1, 1] : memref<72x72xf64> to memref<64x68xf64, strided<[72, 1], offset: 292>>
 // CHECK-NEXT:   %0 = arith.constant 0 : index
 // CHECK-NEXT:   %1 = arith.constant 0 : index
 // CHECK-NEXT:   %2 = arith.constant 1 : index
@@ -140,7 +140,7 @@ builtin.module {
 // CHECK-NEXT:   ^bb0(%6: index, %7: index):
 // CHECK-NEXT:     %8 = arith.constant -1 : index
 // CHECK-NEXT:     %9 = arith.addi %6, %8 : index
-// CHECK-NEXT:     %val = memref.load %src_casted_loadview[%9, %7] : memref<65x68xf64, strided<[72, 1], offset: 292>>
+// CHECK-NEXT:     %val = memref.load %src_casted_loadview[%9, %7] : memref<64x68xf64, strided<[72, 1], offset: 292>>
 // CHECK-NEXT:     memref.store %val, %dst_casted_storeview[%6, %7] : memref<64x68xf64, strided<[68, 1]>>
 // CHECK-NEXT:     scf.reduce
 // CHECK-NEXT:   }) : (index, index, index, index, index, index) -> ()
@@ -164,7 +164,7 @@ builtin.module {
 // CHECK-NEXT:      %src_casted = "memref.cast"(%src) : (memref<?x?x?xf64>) -> memref<72x74x76xf64>
 // CHECK-NEXT:      %dst_casted = "memref.cast"(%dst) : (memref<?x?x?xf64>) -> memref<64x64x68xf64>
 // CHECK-NEXT:      %dst_casted_storeview = memref.subview %dst_casted[0, 0, 0] [64, 64, 68] [1, 1, 1] : memref<64x64x68xf64> to memref<64x64x68xf64, strided<[4352, 68, 1]>>
-// CHECK-NEXT:      %src_casted_loadview = memref.subview %src_casted[4, 4, 4] [65, 64, 69] [1, 1, 1] : memref<72x74x76xf64> to memref<65x64x69xf64, strided<[5624, 76, 1], offset: 22804>>
+// CHECK-NEXT:      %src_casted_loadview = memref.subview %src_casted[4, 4, 4] [64, 64, 69] [1, 1, 1] : memref<72x74x76xf64> to memref<64x64x69xf64, strided<[5624, 76, 1], offset: 22804>>
 // CHECK-NEXT:      %0 = arith.constant 0 : index
 // CHECK-NEXT:      %1 = arith.constant 0 : index
 // CHECK-NEXT:      %2 = arith.constant 0 : index
@@ -180,7 +180,7 @@ builtin.module {
 // CHECK-NEXT:        %13 = arith.addi %9, %12 : index
 // CHECK-NEXT:        %14 = arith.constant 1 : index
 // CHECK-NEXT:        %15 = arith.addi %11, %14 : index
-// CHECK-NEXT:        %val = memref.load %src_casted_loadview[%13, %10, %15] : memref<65x64x69xf64, strided<[5624, 76, 1], offset: 22804>>
+// CHECK-NEXT:        %val = memref.load %src_casted_loadview[%13, %10, %15] : memref<64x64x69xf64, strided<[5624, 76, 1], offset: 22804>>
 // CHECK-NEXT:        memref.store %val, %dst_casted_storeview[%9, %10, %11] : memref<64x64x68xf64, strided<[4352, 68, 1]>>
 // CHECK-NEXT:        scf.reduce
 // CHECK-NEXT:      }) : (index, index, index, index, index, index, index, index, index) -> ()
@@ -227,7 +227,7 @@ builtin.module {
 // CHECK-NEXT:      %3 = "memref.cast"(%0) : (memref<?x?x?xf64>) -> memref<72x72x72xf64>
 // CHECK-NEXT:      %4 = "memref.cast"(%1) : (memref<?x?x?xf64>) -> memref<72x72x72xf64>
 // CHECK-NEXT:      %5 = memref.subview %4[4, 4, 4] [64, 64, 64] [1, 1, 1] : memref<72x72x72xf64> to memref<64x64x64xf64, strided<[5184, 72, 1], offset: 21028>>
-// CHECK-NEXT:      %6 = memref.subview %3[4, 4, 4] [66, 66, 64] [1, 1, 1] : memref<72x72x72xf64> to memref<66x66x64xf64, strided<[5184, 72, 1], offset: 21028>>
+// CHECK-NEXT:      %6 = memref.subview %3[4, 4, 4] [65, 65, 64] [1, 1, 1] : memref<72x72x72xf64> to memref<65x65x64xf64, strided<[5184, 72, 1], offset: 21028>>
 // CHECK-NEXT:      %7 = arith.constant 0 : index
 // CHECK-NEXT:      %8 = arith.constant 0 : index
 // CHECK-NEXT:      %9 = arith.constant 0 : index
@@ -241,17 +241,17 @@ builtin.module {
 // CHECK-NEXT:      ^bb0(%16: index, %17: index, %18: index):
 // CHECK-NEXT:        %19 = arith.constant -1 : index
 // CHECK-NEXT:        %20 = arith.addi %16, %19 : index
-// CHECK-NEXT:        %21 = memref.load %6[%20, %17, %18] : memref<66x66x64xf64, strided<[5184, 72, 1], offset: 21028>>
+// CHECK-NEXT:        %21 = memref.load %6[%20, %17, %18] : memref<65x65x64xf64, strided<[5184, 72, 1], offset: 21028>>
 // CHECK-NEXT:        %22 = arith.constant 1 : index
 // CHECK-NEXT:        %23 = arith.addi %16, %22 : index
-// CHECK-NEXT:        %24 = memref.load %6[%23, %17, %18] : memref<66x66x64xf64, strided<[5184, 72, 1], offset: 21028>>
+// CHECK-NEXT:        %24 = memref.load %6[%23, %17, %18] : memref<65x65x64xf64, strided<[5184, 72, 1], offset: 21028>>
 // CHECK-NEXT:        %25 = arith.constant 1 : index
 // CHECK-NEXT:        %26 = arith.addi %17, %25 : index
-// CHECK-NEXT:        %27 = memref.load %6[%16, %26, %18] : memref<66x66x64xf64, strided<[5184, 72, 1], offset: 21028>>
+// CHECK-NEXT:        %27 = memref.load %6[%16, %26, %18] : memref<65x65x64xf64, strided<[5184, 72, 1], offset: 21028>>
 // CHECK-NEXT:        %28 = arith.constant -1 : index
 // CHECK-NEXT:        %29 = arith.addi %17, %28 : index
-// CHECK-NEXT:        %30 = memref.load %6[%16, %29, %18] : memref<66x66x64xf64, strided<[5184, 72, 1], offset: 21028>>
-// CHECK-NEXT:        %31 = memref.load %6[%16, %17, %18] : memref<66x66x64xf64, strided<[5184, 72, 1], offset: 21028>>
+// CHECK-NEXT:        %30 = memref.load %6[%16, %29, %18] : memref<65x65x64xf64, strided<[5184, 72, 1], offset: 21028>>
+// CHECK-NEXT:        %31 = memref.load %6[%16, %17, %18] : memref<65x65x64xf64, strided<[5184, 72, 1], offset: 21028>>
 // CHECK-NEXT:        %32 = arith.addf %21, %24 : f64
 // CHECK-NEXT:        %33 = arith.addf %27, %30 : f64
 // CHECK-NEXT:        %34 = arith.addf %32, %33 : f64
@@ -288,15 +288,15 @@ builtin.module {
   }
 
 // CHECK:         func.func @neg_bounds(%in: memref<64xf64>, %out: memref<64xf64>) {
-// CHECK-NEXT:      %out_storeview = memref.subview %out[32] [32] [1] : memref<64xf64> to memref<32xf64, strided<[1], offset: 32>>
-// CHECK-NEXT:      %in_loadview = memref.subview %in[32] [32] [1] : memref<64xf64> to memref<32xf64, strided<[1], offset: 32>>
+// CHECK-NEXT:      %out_storeview = memref.subview %out[32] [16] [1] : memref<64xf64> to memref<16xf64, strided<[1], offset: 32>>
+// CHECK-NEXT:      %in_loadview = memref.subview %in[32] [16] [1] : memref<64xf64> to memref<16xf64, strided<[1], offset: 32>>
 // CHECK-NEXT:      %0 = arith.constant -16 : index
 // CHECK-NEXT:      %1 = arith.constant 1 : index
 // CHECK-NEXT:      %2 = arith.constant 16 : index
 // CHECK-NEXT:      "scf.parallel"(%0, %2, %1) <{operandSegmentSizes = array<i32: 1, 1, 1, 0>}> ({
 // CHECK-NEXT:      ^bb0(%3: index):
-// CHECK-NEXT:        %val = memref.load %in_loadview[%3] : memref<32xf64, strided<[1], offset: 32>>
-// CHECK-NEXT:        memref.store %val, %out_storeview[%3] : memref<32xf64, strided<[1], offset: 32>>
+// CHECK-NEXT:        %val = memref.load %in_loadview[%3] : memref<16xf64, strided<[1], offset: 32>>
+// CHECK-NEXT:        memref.store %val, %out_storeview[%3] : memref<16xf64, strided<[1], offset: 32>>
 // CHECK-NEXT:        scf.reduce
 // CHECK-NEXT:      }) : (index, index, index) -> ()
 // CHECK-NEXT:      func.return
@@ -407,7 +407,7 @@ builtin.module {
   }
 
 // CHECK:         func.func @stencil_two_stores(%0: memref<72xf64>, %1: memref<72xf64>, %2: memref<72xf64>) {
-// CHECK-NEXT:      %3 = memref.subview %2[4] [64] [1] : memref<72xf64> to memref<64xf64, strided<[1], offset: 4>>
+// CHECK-NEXT:      %3 = memref.subview %2[4] [65] [1] : memref<72xf64> to memref<65xf64, strided<[1], offset: 4>>
 // CHECK-NEXT:      %4 = memref.subview %1[4] [64] [1] : memref<72xf64> to memref<64xf64, strided<[1], offset: 4>>
 // CHECK-NEXT:      %5 = memref.subview %0[4] [64] [1] : memref<72xf64> to memref<64xf64, strided<[1], offset: 4>>
 // CHECK-NEXT:      %6 = arith.constant 1 : index
@@ -418,7 +418,7 @@ builtin.module {
 // CHECK-NEXT:        %10 = arith.constant -1 : index
 // CHECK-NEXT:        %11 = arith.addi %9, %10 : index
 // CHECK-NEXT:        %12 = memref.load %5[%11] : memref<64xf64, strided<[1], offset: 4>>
-// CHECK-NEXT:        memref.store %12, %3[%9] : memref<64xf64, strided<[1], offset: 4>>
+// CHECK-NEXT:        memref.store %12, %3[%9] : memref<65xf64, strided<[1], offset: 4>>
 // CHECK-NEXT:        scf.reduce
 // CHECK-NEXT:      }) : (index, index, index) -> ()
 // CHECK-NEXT:      %13 = arith.constant 0 : index
@@ -428,7 +428,7 @@ builtin.module {
 // CHECK-NEXT:      ^bb0(%16: index):
 // CHECK-NEXT:        %17 = arith.constant 1 : index
 // CHECK-NEXT:        %18 = arith.addi %16, %17 : index
-// CHECK-NEXT:        %19 = memref.load %3[%18] : memref<64xf64, strided<[1], offset: 4>>
+// CHECK-NEXT:        %19 = memref.load %3[%18] : memref<65xf64, strided<[1], offset: 4>>
 // CHECK-NEXT:        memref.store %19, %4[%16] : memref<64xf64, strided<[1], offset: 4>>
 // CHECK-NEXT:        scf.reduce
 // CHECK-NEXT:      }) : (index, index, index) -> ()
@@ -510,7 +510,7 @@ builtin.module {
 
 // CHECK:         func.func @stencil_init_float_unrolled(%0: f64, %1: memref<?x?x?xf64>) {
 // CHECK-NEXT:      %2 = "memref.cast"(%1) : (memref<?x?x?xf64>) -> memref<70x70x70xf64>
-// CHECK-NEXT:      %3 = memref.subview %2[3, 3, 3] [64, 64, 60] [1, 1, 1] : memref<70x70x70xf64> to memref<64x64x60xf64, strided<[4900, 70, 1], offset: 14913>>
+// CHECK-NEXT:      %3 = memref.subview %2[3, 3, 3] [65, 66, 63] [1, 1, 1] : memref<70x70x70xf64> to memref<65x66x63xf64, strided<[4900, 70, 1], offset: 14913>>
 // CHECK-NEXT:      %4 = arith.constant 1 : index
 // CHECK-NEXT:      %5 = arith.constant 2 : index
 // CHECK-NEXT:      %6 = arith.constant 3 : index
@@ -530,38 +530,38 @@ builtin.module {
 // CHECK-NEXT:        %21 = arith.constant 6.000000e+00 : f64
 // CHECK-NEXT:        %22 = arith.constant 7.000000e+00 : f64
 // CHECK-NEXT:        %23 = arith.constant 8.000000e+00 : f64
-// CHECK-NEXT:        memref.store %16, %3[%13, %14, %15] : memref<64x64x60xf64, strided<[4900, 70, 1], offset: 14913>>
+// CHECK-NEXT:        memref.store %16, %3[%13, %14, %15] : memref<65x66x63xf64, strided<[4900, 70, 1], offset: 14913>>
 // CHECK-NEXT:        %24 = arith.constant 1 : index
 // CHECK-NEXT:        %25 = arith.addi %15, %24 : index
-// CHECK-NEXT:        memref.store %17, %3[%13, %14, %25] : memref<64x64x60xf64, strided<[4900, 70, 1], offset: 14913>>
+// CHECK-NEXT:        memref.store %17, %3[%13, %14, %25] : memref<65x66x63xf64, strided<[4900, 70, 1], offset: 14913>>
 // CHECK-NEXT:        %26 = arith.constant 1 : index
 // CHECK-NEXT:        %27 = arith.addi %14, %26 : index
-// CHECK-NEXT:        memref.store %18, %3[%13, %27, %15] : memref<64x64x60xf64, strided<[4900, 70, 1], offset: 14913>>
+// CHECK-NEXT:        memref.store %18, %3[%13, %27, %15] : memref<65x66x63xf64, strided<[4900, 70, 1], offset: 14913>>
 // CHECK-NEXT:        %28 = arith.constant 1 : index
 // CHECK-NEXT:        %29 = arith.addi %14, %28 : index
 // CHECK-NEXT:        %30 = arith.constant 1 : index
 // CHECK-NEXT:        %31 = arith.addi %15, %30 : index
-// CHECK-NEXT:        memref.store %19, %3[%13, %29, %31] : memref<64x64x60xf64, strided<[4900, 70, 1], offset: 14913>>
+// CHECK-NEXT:        memref.store %19, %3[%13, %29, %31] : memref<65x66x63xf64, strided<[4900, 70, 1], offset: 14913>>
 // CHECK-NEXT:        %32 = arith.constant 1 : index
 // CHECK-NEXT:        %33 = arith.addi %13, %32 : index
-// CHECK-NEXT:        memref.store %20, %3[%33, %14, %15] : memref<64x64x60xf64, strided<[4900, 70, 1], offset: 14913>>
+// CHECK-NEXT:        memref.store %20, %3[%33, %14, %15] : memref<65x66x63xf64, strided<[4900, 70, 1], offset: 14913>>
 // CHECK-NEXT:        %34 = arith.constant 1 : index
 // CHECK-NEXT:        %35 = arith.addi %13, %34 : index
 // CHECK-NEXT:        %36 = arith.constant 1 : index
 // CHECK-NEXT:        %37 = arith.addi %15, %36 : index
-// CHECK-NEXT:        memref.store %21, %3[%35, %14, %37] : memref<64x64x60xf64, strided<[4900, 70, 1], offset: 14913>>
+// CHECK-NEXT:        memref.store %21, %3[%35, %14, %37] : memref<65x66x63xf64, strided<[4900, 70, 1], offset: 14913>>
 // CHECK-NEXT:        %38 = arith.constant 1 : index
 // CHECK-NEXT:        %39 = arith.addi %13, %38 : index
 // CHECK-NEXT:        %40 = arith.constant 1 : index
 // CHECK-NEXT:        %41 = arith.addi %14, %40 : index
-// CHECK-NEXT:        memref.store %22, %3[%39, %41, %15] : memref<64x64x60xf64, strided<[4900, 70, 1], offset: 14913>>
+// CHECK-NEXT:        memref.store %22, %3[%39, %41, %15] : memref<65x66x63xf64, strided<[4900, 70, 1], offset: 14913>>
 // CHECK-NEXT:        %42 = arith.constant 1 : index
 // CHECK-NEXT:        %43 = arith.addi %13, %42 : index
 // CHECK-NEXT:        %44 = arith.constant 1 : index
 // CHECK-NEXT:        %45 = arith.addi %14, %44 : index
 // CHECK-NEXT:        %46 = arith.constant 1 : index
 // CHECK-NEXT:        %47 = arith.addi %15, %46 : index
-// CHECK-NEXT:        memref.store %23, %3[%43, %45, %47] : memref<64x64x60xf64, strided<[4900, 70, 1], offset: 14913>>
+// CHECK-NEXT:        memref.store %23, %3[%43, %45, %47] : memref<65x66x63xf64, strided<[4900, 70, 1], offset: 14913>>
 // CHECK-NEXT:        scf.reduce
 // CHECK-NEXT:      }) : (index, index, index, index, index, index, index, index, index) -> ()
 // CHECK-NEXT:      func.return
@@ -788,7 +788,7 @@ func.func @if_lowering(%arg0: f64, %b0: !stencil.field<[0,7]x[0,7]x[0,7]xf64>, %
 
 // CHECK:         func.func @combine(%0: memref<?x?xf64>) {
 // CHECK-NEXT:      %1 = "memref.cast"(%0) : (memref<?x?xf64>) -> memref<70x70xf64>
-// CHECK-NEXT:      %2 = memref.subview %1[3, 3] [64, 64] [1, 1] : memref<70x70xf64> to memref<64x64xf64, strided<[70, 1], offset: 213>>
+// CHECK-NEXT:      %2 = memref.subview %1[3, 3] [65, 66] [1, 1] : memref<70x70xf64> to memref<65x66xf64, strided<[70, 1], offset: 213>>
 // CHECK-NEXT:      %3 = arith.constant 1 : index
 // CHECK-NEXT:      %4 = arith.constant 2 : index
 // CHECK-NEXT:      %5 = arith.constant 1 : index
@@ -798,7 +798,7 @@ func.func @if_lowering(%arg0: f64, %b0: !stencil.field<[0,7]x[0,7]x[0,7]xf64>, %
 // CHECK-NEXT:      "scf.parallel"(%3, %4, %7, %8, %5, %6) <{operandSegmentSizes = array<i32: 2, 2, 2, 0>}> ({
 // CHECK-NEXT:      ^bb0(%9: index, %10: index):
 // CHECK-NEXT:        %11 = arith.constant 1.000000e+00 : f64
-// CHECK-NEXT:        memref.store %11, %2[%9, %10] : memref<64x64xf64, strided<[70, 1], offset: 213>>
+// CHECK-NEXT:        memref.store %11, %2[%9, %10] : memref<65x66xf64, strided<[70, 1], offset: 213>>
 // CHECK-NEXT:        scf.reduce
 // CHECK-NEXT:      }) : (index, index, index, index, index, index) -> ()
 // CHECK-NEXT:      %12 = arith.constant 33 : index
@@ -810,7 +810,7 @@ func.func @if_lowering(%arg0: f64, %b0: !stencil.field<[0,7]x[0,7]x[0,7]xf64>, %
 // CHECK-NEXT:      "scf.parallel"(%12, %13, %16, %17, %14, %15) <{operandSegmentSizes = array<i32: 2, 2, 2, 0>}> ({
 // CHECK-NEXT:      ^bb0(%18: index, %19: index):
 // CHECK-NEXT:        %20 = arith.constant 2.000000e+00 : f64
-// CHECK-NEXT:        memref.store %20, %2[%18, %19] : memref<64x64xf64, strided<[70, 1], offset: 213>>
+// CHECK-NEXT:        memref.store %20, %2[%18, %19] : memref<65x66xf64, strided<[70, 1], offset: 213>>
 // CHECK-NEXT:        scf.reduce
 // CHECK-NEXT:      }) : (index, index, index, index, index, index) -> ()
 // CHECK-NEXT:      func.return
@@ -841,7 +841,7 @@ func.func @buffered_combine(%115: !stencil.field<?x?xf64>) {
 // CHECK:         func.func @buffered_combine(%0: memref<?x?xf64>) {
 // CHECK-NEXT:      %1 = memref.alloc() : memref<64x64xf64, strided<[64, 1], offset: -66>>
 // CHECK-NEXT:      %2 = "memref.cast"(%0) : (memref<?x?xf64>) -> memref<70x70xf64>
-// CHECK-NEXT:      %3 = memref.subview %2[3, 3] [64, 64] [1, 1] : memref<70x70xf64> to memref<64x64xf64, strided<[70, 1], offset: 213>>
+// CHECK-NEXT:      %3 = memref.subview %2[3, 3] [65, 66] [1, 1] : memref<70x70xf64> to memref<65x66xf64, strided<[70, 1], offset: 213>>
 // CHECK-NEXT:      %4 = arith.constant 1 : index
 // CHECK-NEXT:      %5 = arith.constant 2 : index
 // CHECK-NEXT:      %6 = arith.constant 1 : index
@@ -877,7 +877,7 @@ func.func @buffered_combine(%115: !stencil.field<?x?xf64>) {
 // CHECK-NEXT:        %30 = arith.constant 1.000000e+00 : f64
 // CHECK-NEXT:        %31 = memref.load %1[%28, %29] : memref<64x64xf64, strided<[64, 1], offset: -66>>
 // CHECK-NEXT:        %32 = arith.addf %30, %31 : f64
-// CHECK-NEXT:        memref.store %32, %3[%28, %29] : memref<64x64xf64, strided<[70, 1], offset: 213>>
+// CHECK-NEXT:        memref.store %32, %3[%28, %29] : memref<65x66xf64, strided<[70, 1], offset: 213>>
 // CHECK-NEXT:        scf.reduce
 // CHECK-NEXT:      }) : (index, index, index, index, index, index) -> ()
 // CHECK-NEXT:      memref.dealloc %1 : memref<64x64xf64, strided<[64, 1], offset: -66>>
@@ -928,8 +928,8 @@ func.func @buffered_combine(%115: !stencil.field<?x?xf64>) {
   }
 
 // CHECK:    func.func @stencil_copy_bufferized(%0: memref<72x72x72xf64>, %1: memref<72x72x72xf64>) {
-// CHECK-NEXT:      %2 = memref.subview %1[4, 4, 4] [72, 72, 72] [1, 1, 1] : memref<72x72x72xf64> to memref<72x72x72xf64, strided<[5184, 72, 1], offset: 21028>>
-// CHECK-NEXT:      %3 = memref.subview %0[4, 4, 4] [72, 72, 72] [1, 1, 1] : memref<72x72x72xf64> to memref<72x72x72xf64, strided<[5184, 72, 1], offset: 21028>>
+// CHECK-NEXT:      %2 = memref.subview %1[4, 4, 4] [68, 68, 68] [1, 1, 1] : memref<72x72x72xf64> to memref<68x68x68xf64, strided<[5184, 72, 1], offset: 21028>>
+// CHECK-NEXT:      %3 = memref.subview %0[4, 4, 4] [68, 68, 68] [1, 1, 1] : memref<72x72x72xf64> to memref<68x68x68xf64, strided<[5184, 72, 1], offset: 21028>>
 // CHECK-NEXT:      %4 = arith.constant 0 : index
 // CHECK-NEXT:      %5 = arith.constant 0 : index
 // CHECK-NEXT:      %6 = arith.constant 0 : index
@@ -941,8 +941,8 @@ func.func @buffered_combine(%115: !stencil.field<?x?xf64>) {
 // CHECK-NEXT:      %12 = arith.constant 64 : index
 // CHECK-NEXT:      "scf.parallel"(%4, %5, %6, %10, %11, %12, %7, %8, %9) <{operandSegmentSizes = array<i32: 3, 3, 3, 0>}> ({
 // CHECK-NEXT:      ^bb0(%13: index, %14: index, %15: index):
-// CHECK-NEXT:        %16 = memref.load %3[%13, %14, %15] : memref<72x72x72xf64, strided<[5184, 72, 1], offset: 21028>>
-// CHECK-NEXT:        memref.store %16, %2[%13, %14, %15] : memref<72x72x72xf64, strided<[5184, 72, 1], offset: 21028>>
+// CHECK-NEXT:        %16 = memref.load %3[%13, %14, %15] : memref<68x68x68xf64, strided<[5184, 72, 1], offset: 21028>>
+// CHECK-NEXT:        memref.store %16, %2[%13, %14, %15] : memref<68x68x68xf64, strided<[5184, 72, 1], offset: 21028>>
 // CHECK-NEXT:        scf.reduce
 // CHECK-NEXT:      }) : (index, index, index, index, index, index, index, index, index) -> ()
 // CHECK-NEXT:      func.return

@@ -128,6 +128,26 @@ def _field_subview(
     )
 
 
+def _origin_subview(
+    field: SSAValue[FieldType[Attribute]], ub: IndexAttr
+) -> memref.SubviewOp:
+    """
+    Return a subview of `field` whose index 0 is stencil index 0, spanning the
+    field's cells up to `ub`. Cells below 0 (halos) are reached with negative
+    indices, through the strided layout's offset into `field`.
+    """
+    field_type = field.type
+    assert isinstance(field_type.bounds, StencilBoundsAttr)
+    lb = field_type.bounds.lb
+    return memref.SubviewOp.from_static_parameters(
+        field,
+        StencilToMemRefType(field_type),
+        list(-lb),
+        [u - max(l, 0) for u, l in zip(ub, lb, strict=True)],
+        [1] * len(ub),
+    )
+
+
 def _find_result_store(result: SSAValue) -> tuple[StoreResultOp, ...]:
     while True:
         match owner := result.owner:
@@ -279,22 +299,16 @@ class LoadOpToMemRef(RewritePattern):
                 raise VerifyException(
                     "Cannot lower directly if loading and storing the same field! Try running `stencil-bufferize` before."
                 )
-        field = op.field.type
-        assert isa(field, FieldType[Attribute])
-        assert isa(field.bounds, StencilBoundsAttr)
+        field = op.field
+        assert isa(field, SSAValue[FieldType[Attribute]])
+        assert isa(field.type.bounds, StencilBoundsAttr)
         temp = op.res.type
         assert isa(temp, TempType[Attribute])
         assert isa(temp.bounds, StencilBoundsAttr)
 
-        assert_subset(field, temp)
+        assert_subset(field.type, temp)
 
-        offsets = [i for i in -field.bounds.lb]
-        sizes = [i for i in temp.get_shape()]
-        strides = [1] * len(sizes)
-
-        subview = memref.SubviewOp.from_static_parameters(
-            op.field, StencilToMemRefType(field), offsets, sizes, strides
-        )
+        subview = _origin_subview(field, temp.bounds.ub)
 
         rewriter.replace(op, subview)
         name = ""
@@ -383,17 +397,10 @@ class BufferOpToMemRef(RewritePattern):
 
 
 def field_subview(field: SSAValue):
-    field_type = field.type
-    assert isa(field_type, FieldType[Attribute])
-    bounds = field_type.bounds
+    assert isa(field, SSAValue[FieldType[Attribute]])
+    bounds = field.type.bounds
     assert isinstance(bounds, StencilBoundsAttr)
-    offsets = [i for i in -bounds.lb]
-    sizes = [i for i in field_type.get_shape()]
-    strides = [1] * len(sizes)
-
-    return memref.SubviewOp.from_static_parameters(
-        field, StencilToMemRefType(field_type), offsets, sizes, strides
-    )
+    return _origin_subview(field, bounds.ub)
 
 
 class AllocOpToMemRef(RewritePattern):
@@ -560,15 +567,8 @@ class StencilStoreToSubview(RewritePattern):
             return
 
         assert isa(temp.type, TempType[Attribute])
-        offsets = [i for i in -field.type.bounds.lb]
-        sizes = [i for i in temp.type.get_shape()]
-        subview = memref.SubviewOp.from_static_parameters(
-            field,
-            StencilToMemRefType(field.type),
-            offsets,
-            sizes,
-            [1] * len(sizes),
-        )
+        assert isinstance(temp.type.bounds, StencilBoundsAttr)
+        subview = _origin_subview(field, temp.type.bounds.ub)
         name = ""
         if subview.source.name_hint:
             name = subview.source.name_hint + "_storeview"
