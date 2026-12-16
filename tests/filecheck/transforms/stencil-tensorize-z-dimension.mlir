@@ -189,5 +189,19 @@ builtin.module {
 // CHECK-NEXT:  }
 
 
+// Field z halo wider than accessed: offset is relative to field.lb, not the access halo.
+  func.func @wide_z_halo(%a: !stencil.field<[-2,3]x[-2,3]x[-2,18]xf32>, %b: !stencil.field<[-2,3]x[-2,3]x[-2,18]xf32>) {
+    %0 = stencil.load %a : !stencil.field<[-2,3]x[-2,3]x[-2,18]xf32> -> !stencil.temp<[0,1]x[0,1]x[0,16]xf32>
+    %1 = stencil.apply(%2 = %0 : !stencil.temp<[0,1]x[0,1]x[0,16]xf32>) -> (!stencil.temp<[0,1]x[0,1]x[0,16]xf32>) {
+      %3 = stencil.access %2[0, 0, 0] : !stencil.temp<[0,1]x[0,1]x[0,16]xf32>
+      stencil.return %3 : f32
+    }
+    stencil.store %1 to %b(<[0, 0, 0], [1, 1, 16]>) : !stencil.temp<[0,1]x[0,1]x[0,16]xf32> to !stencil.field<[-2,3]x[-2,3]x[-2,18]xf32>
+    func.return
+  }
+
+// CHECK:       func.func @wide_z_halo
+// CHECK:         %{{.*}} = stencil.access %{{.*}}[0, 0] : !stencil.temp<[0,1]x[0,1]xtensor<20xf32>>
+// CHECK-NEXT:    %{{.*}} = tensor.extract_slice %{{.*}}[2] [16] [1] : tensor<20xf32> to tensor<16xf32>
+
 }
-// CHECK-NEXT:    }

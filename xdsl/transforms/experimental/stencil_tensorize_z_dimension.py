@@ -24,7 +24,6 @@ from xdsl.dialects.func import FuncOp
 from xdsl.dialects.linalg.ops import FillOp
 from xdsl.dialects.stencil import (
     AccessOp,
-    AccessPattern,
     ApplyOp,
     FieldType,
     IndexAttr,
@@ -213,22 +212,69 @@ class ArithOpTensorize(RewritePattern):
         return fillop.res[0]
 
 
+def z_lower_bound(val: SSAValue) -> int:
+    """
+    z index (in field coordinates) of element 0 of the tensor `val` becomes once
+    tensorized: a loaded temp holds the whole z column of its field, any other
+    temp holds exactly its own z bounds.
+    """
+    if isinstance(val, OpResult):
+        if isinstance(val.op, LoadOp):
+            val = val.op.field
+        elif isinstance(val.op, dmp.SwapOp):
+            return z_lower_bound(val.op.input_stencil)
+    assert isa(val.type, FieldType[Attribute] | TempType[Attribute])
+    assert isinstance(val.type.bounds, StencilBoundsAttr)
+    return val.type.bounds.lb.array.data[-1].data
+
+
+@dataclass(frozen=True)
+class ApplyOpShiftZOffsets(RewritePattern):
+    """
+    Rebases z access offsets of a to-be-tensorized apply from relative offsets to
+    tensor indices, i.e. `offset + out.lb - arg.lb` in z. Must run before
+    tensorization, which drops the z bounds of fields.
+    """
+
+    @op_type_rewrite_pattern
+    def match_and_rewrite(self, op: ApplyOp, rewriter: PatternRewriter, /):
+        if not op.args or not all(
+            isa(t := arg.type, TempType[Attribute])
+            and t.get_num_dims() == 3
+            and not is_tensor(t.get_element_type())
+            for arg in op.args
+        ):
+            return
+        res_t = op.res[0].type
+        assert isinstance(res_t.bounds, StencilBoundsAttr)
+        out_lb = res_t.bounds.lb.array.data[-1].data
+        z_shift: dict[SSAValue, int] = {
+            blk_arg: out_lb - z_lower_bound(arg)
+            for blk_arg, arg in zip(op.region.block.args, op.args)
+        }
+        for access_op in list(op.region.walk()):
+            if not (
+                isinstance(access_op, AccessOp)
+                and access_op.temp in z_shift
+                and len(access_op.offset) == 3
+            ):
+                continue
+            *xy, z = (idx.data for idx in access_op.offset.array.data)
+            rewriter.replace(
+                access_op,
+                AccessOp(
+                    access_op.temp,
+                    (*xy, z + z_shift[access_op.temp]),
+                    access_op.offset_mapping,
+                ),
+            )
+
+
 @dataclass(frozen=True)
 class ApplyOpTensorize(RewritePattern):
     @op_type_rewrite_pattern
     def match_and_rewrite(self, op: ApplyOp, rewriter: PatternRewriter, /):
         if all(is_tensorized(arg.type) for arg in op.args):
-            access_patterns = dict[SSAValue, AccessPattern](
-                zip(op.region.block.args, op.get_accesses())
-            )
-            for access_op in op.region.walk():
-                if isinstance(access_op, AccessOp):
-                    z_shift = -access_patterns[access_op.temp].halo_in_axis(2)[0]
-                    access_op.offset = IndexAttr.from_indices(
-                        *[idx.data for idx in access_op.offset.array.data[:-1]],
-                        access_op.offset.array.data[-1].data + z_shift,
-                    )
-
             body = Block(arg_types=op.operand_types)
             rewriter.inline_block(
                 op.region.block, InsertPoint.at_start(body), body.args
@@ -469,6 +515,9 @@ class StencilTensorizeZDimension(ModulePass):
     name = "stencil-tensorize-z-dimension"
 
     def apply(self, ctx: Context, op: ModuleOp) -> None:
+        PatternRewriteWalker(
+            ApplyOpShiftZOffsets(), apply_recursively=False
+        ).rewrite_module(op)
         module_pass = PatternRewriteWalker(
             GreedyRewritePatternApplier(
                 [
