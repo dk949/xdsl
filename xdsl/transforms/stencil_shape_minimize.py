@@ -32,15 +32,27 @@ class ShapeAnalysis(TypeConversionPattern):
 @dataclass
 class ShapeMinimisation(TypeConversionPattern):
     shape: stencil.StencilBoundsAttr | None = None
+    keep_dims: tuple[int, ...] = ()
+
+    def _new_bounds(
+        self, shape: StencilBoundsAttr, typ: stencil.FieldType[Attribute]
+    ) -> StencilBoundsAttr:
+        if not self.keep_dims or not isinstance(typ.bounds, StencilBoundsAttr):
+            return shape
+        return StencilBoundsAttr.from_bounds(
+            (min(lb, tlb), max(ub, tub)) if d in self.keep_dims else (lb, ub)
+            for d, (lb, ub, tlb, tub) in enumerate(
+                zip(shape.lb, shape.ub, typ.bounds.lb, typ.bounds.ub)
+            )
+        )
 
     @attr_type_rewrite_pattern
     def convert_type(self, typ: stencil.FieldType[Attribute], /) -> Attribute | None:
-        if (
-            typ.bounds != self.shape
-            and self.shape
-            and len(self.shape.ub) == typ.get_num_dims()
-        ):
-            return stencil.FieldType(self.shape, typ.element_type)
+        if not self.shape or len(self.shape.ub) != typ.get_num_dims():
+            return
+        bounds = self._new_bounds(self.shape, typ)
+        if typ.bounds != bounds:
+            return stencil.FieldType(bounds, typ.element_type)
 
 
 @dataclass
@@ -85,11 +97,16 @@ class RestrictStoreOp(RewritePattern):
 class StencilShapeMinimize(ModulePass):
     """
     Minimises the shapes of `stencil.field` types that have been over-allocated and are larger than necessary.
+
+    `keep_dims` lists dimensions in which fields keep (at least) their declared
+    extent, e.g. the z dimension of host-visible buffers whose size is fixed by
+    the host.
     """
 
     name = "stencil-shape-minimize"
 
     restrict: tuple[int, ...] | None = None
+    keep_dims: tuple[int, ...] = ()
 
     def apply(self, ctx: Context, op: builtin.ModuleOp) -> None:
         if self.restrict:
@@ -127,7 +144,8 @@ class StencilShapeMinimize(ModulePass):
             )
 
         shape_minimisations = [
-            ShapeMinimisation(shape=shape) for shape in dim_shapes.values()
+            ShapeMinimisation(shape=shape, keep_dims=self.keep_dims)
+            for shape in dim_shapes.values()
         ]
 
         PatternRewriteWalker(

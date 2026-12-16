@@ -1,5 +1,6 @@
 // RUN: xdsl-opt -p stencil-shape-minimize --split-input-file %s | filecheck %s
 // RUN: xdsl-opt -p stencil-shape-minimize{restrict=32} --split-input-file --verify-diagnostics %s | filecheck %s --check-prefix RESTRICT
+// RUN: xdsl-opt -p stencil-shape-minimize{keep_dims=2} --split-input-file %s | filecheck %s --check-prefix KEEP
 
 builtin.module {
   func.func @different_input_offsets(%out: !stencil.field<[-4,68]xf64>, %in: !stencil.field<[-4,68]xf64>) {
@@ -80,3 +81,23 @@ func.func @stencil_missing_dims(%in: !stencil.field<[-4,68]x[-4,68]x[-4,68]xf64>
 
 
 // RESTRICT:   Cannot restrict stencil programs with different dimensionality
+
+// -----
+
+func.func @keep_z(%a: !stencil.field<[-1,3]x[-1,3]x[-1,15]xf32>, %b: !stencil.field<[-1,3]x[-1,3]x[-1,15]xf32>) {
+  %0 = stencil.load %a : !stencil.field<[-1,3]x[-1,3]x[-1,15]xf32> -> !stencil.temp<[-1,2]x[-1,2]x[0,14]xf32>
+  %1 = stencil.apply(%2 = %0 : !stencil.temp<[-1,2]x[-1,2]x[0,14]xf32>) -> (!stencil.temp<[0,2]x[0,2]x[0,14]xf32>) {
+    %3 = stencil.access %2[-1, 0, 0] : !stencil.temp<[-1,2]x[-1,2]x[0,14]xf32>
+    %4 = stencil.access %2[0, -1, 0] : !stencil.temp<[-1,2]x[-1,2]x[0,14]xf32>
+    %5 = arith.addf %3, %4 : f32
+    stencil.return %5 : f32
+  }
+  stencil.store %1 to %b(<[0, 0, 0], [2, 2, 14]>) : !stencil.temp<[0,2]x[0,2]x[0,14]xf32> to !stencil.field<[-1,3]x[-1,3]x[-1,15]xf32>
+  func.return
+}
+
+// CHECK:      func.func @keep_z(%a: !stencil.field<[-1,2]x[-1,2]x[0,14]xf32>, %b: !stencil.field<[-1,2]x[-1,2]x[0,14]xf32>) {
+
+// KEEP:       func.func @keep_z(%a: !stencil.field<[-1,2]x[-1,2]x[-1,15]xf32>, %b: !stencil.field<[-1,2]x[-1,2]x[-1,15]xf32>) {
+// KEEP-NEXT:    %0 = stencil.load %a : !stencil.field<[-1,2]x[-1,2]x[-1,15]xf32> -> !stencil.temp<[-1,2]x[-1,2]x[0,14]xf32>
+// KEEP:         stencil.store %1 to %b(<[0, 0, 0], [2, 2, 14]>) : !stencil.temp<[0,2]x[0,2]x[0,14]xf32> to !stencil.field<[-1,2]x[-1,2]x[-1,15]xf32>
