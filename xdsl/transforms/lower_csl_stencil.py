@@ -56,10 +56,48 @@ def _get_module_wrapper(op: Operation) -> csl_wrapper.ModuleOp | None:
     return None
 
 
+def _apply_operand_for(apply: csl_stencil.ApplyOp, value: SSAValue) -> SSAValue | None:
+    """
+    Return the apply operand a block arg of one of its regions stands for,
+    `value` itself if defined outside `apply`, or None if it stands for no
+    operand (receive buffer, offset, or a block arg nested inside `apply`).
+    """
+    if not apply.is_ancestor(value.owner):
+        return value
+    if value.owner is apply.done_exchange.block:
+        mapping = [apply.field, apply.accumulator, *apply.args_dexchng]
+    elif value.owner is apply.receive_chunk.block:
+        mapping = [None, None, apply.accumulator, *apply.args_rchunk]
+    else:
+        return None
+    assert isinstance(value, BlockArgument)
+    return mapping[value.index]
+
+
+def _prefetched_row(op: csl_stencil.AccessOp, source: SSAValue) -> int:
+    """
+    Return the row of `source` holding data received from neighbour `op.offset`.
+
+    `source` is the accumulator of a previous apply, holding one row per swap.
+    """
+    for use in source.uses:
+        prev = use.operation
+        if isinstance(prev, csl_stencil.ApplyOp) and prev.accumulator == source:
+            neighbors = [s.neighbor for s in prev.swaps]
+            if (offset := tuple(op.offset)) in neighbors:
+                return neighbors.index(offset)
+    raise ValueError(f"No apply exchanging {list(op.offset)} into {source}")
+
+
 @dataclass(frozen=True)
 class LowerAccessOp(RewritePattern):
     """
-    Replaces `csl_stencil.access` with API calls.
+    Replaces `csl_stencil.access` to the receive buffer with API calls, and
+    accesses to data saved by a previous apply with reads of the local buffer.
+
+    Must run before `LowerApplyOp`, which inlines the regions (the receive buffer
+    is only identifiable as the first `receive_chunk` block arg) and erases the
+    applies whose swaps give the rows of saved buffers.
     """
 
     @op_type_rewrite_pattern
@@ -67,6 +105,19 @@ class LowerAccessOp(RewritePattern):
         if not (module_wrapper_op := _get_module_wrapper(op)):
             return
 
+        if not isinstance(apply := op.get_apply(), csl_stencil.ApplyOp):
+            return
+        if op.op == apply.receive_chunk.block.args[0]:
+            self._lower_recv_buf_access(op, module_wrapper_op, rewriter)
+        else:
+            self._lower_local_access(op, apply, rewriter)
+
+    @staticmethod
+    def _lower_recv_buf_access(
+        op: csl_stencil.AccessOp,
+        module_wrapper_op: csl_wrapper.ModuleOp,
+        rewriter: PatternRewriter,
+    ):
         dir_op, neighbor_op = get_dir_and_distance_ops(op)
         rewriter.replace(
             op,
@@ -84,6 +135,29 @@ class LowerAccessOp(RewritePattern):
                 ),
                 UnrealizedConversionCastOp.get([m_call], op.result_types),
             ],
+        )
+
+    @staticmethod
+    def _lower_local_access(
+        op: csl_stencil.AccessOp,
+        apply: csl_stencil.ApplyOp,
+        rewriter: PatternRewriter,
+    ):
+        src = SSAValue.get(op.op, type=MemRefType)
+        res = SSAValue.get(op.result, type=MemRefType)
+        if (source := _apply_operand_for(apply, src)) is None:
+            raise ValueError(f"Cannot access {src} locally")
+        row = _prefetched_row(op, source)
+        rewriter.replace(
+            op,
+            memref.SubviewOp.from_static_parameters(
+                src,
+                src.type,
+                [row, *(0 for _ in res.type.get_shape())],
+                [1, *res.type.get_shape()],
+                [1] * len(src.type.get_shape()),
+                reduce_rank=True,
+            ),
         )
 
 
@@ -446,8 +520,8 @@ class LowerCslStencil(ModulePass):
     """
     Lowers csl_stencil ops to csl and api calls.
 
-    * `csl_stencil.access` are lowered to api call (emitting dsd) + UnrealizedConversionCastOp (converting dsd to
-      memref).
+    * `csl_stencil.access` to the receive buffer are lowered to api call (emitting dsd) + UnrealizedConversionCastOp
+      (converting dsd to memref). Accesses to data saved by a previous apply are lowered to a local `memref.subview`.
     * The UnrealizedConversionCastOps are erased in the `memref-to-dsd` pass
     * `csl_stencil.apply` is lowered to an api call. Its two regions are placed into csl.funcs that are passed as
       callbacks to the api call.
@@ -471,13 +545,14 @@ class LowerCslStencil(ModulePass):
             GenerateCoeffAPICalls(),
             apply_recursively=False,
         ).rewrite_module(op)
-        module_pass = PatternRewriteWalker(
+        PatternRewriteWalker(
             GreedyRewritePatternApplier(
                 [
                     FullStencilAccessImmediateReductionOptimization(),
                     LowerAccessOp(),
-                    LowerApplyOp(),
                 ]
             )
-        )
-        module_pass.rewrite_module(op)
+        ).rewrite_module(op)
+        PatternRewriteWalker(
+            GreedyRewritePatternApplier([LowerApplyOp()])
+        ).rewrite_module(op)

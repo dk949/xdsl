@@ -696,3 +696,53 @@
 // CHECK-NEXT:    }
 // CHECK-NEXT:    "csl_wrapper.yield"() <{fields = []}> : () -> ()
 // CHECK-NEXT:  }) : () -> ()
+
+// -----
+
+builtin.module {
+  "csl_wrapper.module"() <{"width" = 4 : i16, "height" = 4 : i16, "params" = [#csl_wrapper.param<"z_dim" default=14 : i16>, #csl_wrapper.param<"pattern" default=2 : i16>, #csl_wrapper.param<"num_chunks" default=1 : i16>, #csl_wrapper.param<"chunk_size" default=14 : i16>, #csl_wrapper.param<"padded_z_dim" default=14 : i16>], "program_name" = "saved_acc_access", target = "wse3"}> ({
+  ^bb0(%arg0: i16, %arg1: i16, %arg2: i16, %arg3: i16, %arg4: i16, %arg5: i16, %arg6: i16, %arg7: i16, %arg8: i16):
+    "csl_wrapper.yield"() <{"fields" = []}> : () -> ()
+  }, {
+  ^bb1(%arg0_1: i16, %arg1_1: i16, %arg2_1: i16, %arg3_1: i16, %arg4_1: i16, %arg5_1: i16, %arg6_1: i16):
+    %0 = "csl_wrapper.import"(%arg3_1, %arg5_1) <{"fields" = ["pattern", "chunkSize"], "module" = "stencil_comms.csl"}> : (i16, i16) -> !csl.imported_module
+    %a = memref.alloc() : memref<14xf32>
+    %b = memref.alloc() : memref<14xf32>
+    %saved = memref.alloc() : memref<2x14xf32>
+    csl.func @saved_acc_access() {
+      "csl_stencil.apply"(%a, %saved) <{"num_chunks" = 1 : i64, operandSegmentSizes = array<i32: 1, 1, 0, 0, 0>, "swaps" = [#csl_stencil.exchange<to [-1, 0]>, #csl_stencil.exchange<to [0, 1]>], "topo" = #dmp.topo<4x4>}> ({
+      ^bb2(%buf: memref<2x14xf32>, %off: index, %acc: memref<2x14xf32>):
+        csl_stencil.yield %acc : memref<2x14xf32>
+      }, {
+      ^bb3(%f: memref<14xf32>, %acc_1: memref<2x14xf32>):
+        "csl.call"() <{"callee" = @step0}> : () -> ()
+        csl_stencil.yield
+      }) : (memref<14xf32>, memref<2x14xf32>) -> ()
+      csl.return
+    }
+    csl.func @step0() {
+      %acc2 = memref.alloc() : memref<14xf32>
+      "csl_stencil.apply"(%a, %acc2, %saved, %b) <{"num_chunks" = 1 : i64, operandSegmentSizes = array<i32: 1, 1, 0, 2, 0>, "swaps" = [#csl_stencil.exchange<to [0, -1]>], "topo" = #dmp.topo<4x4>}> ({
+      ^bb4(%buf_1: memref<1x14xf32>, %off_1: index, %acc_2: memref<14xf32>):
+        %1 = csl_stencil.access %buf_1[0, -1] : memref<1x14xf32>
+        "memref.copy"(%1, %acc_2) : (memref<14xf32>, memref<14xf32>) -> ()
+        csl_stencil.yield %acc_2 : memref<14xf32>
+      }, {
+      ^bb5(%f_1: memref<14xf32>, %acc_3: memref<14xf32>, %s: memref<2x14xf32>, %out: memref<14xf32>):
+        %2 = csl_stencil.access %s[0, 1] : memref<2x14xf32>
+        "csl.fadds"(%out, %2, %acc_3) : (memref<14xf32>, memref<14xf32>, memref<14xf32>) -> ()
+        csl_stencil.yield
+      }) : (memref<14xf32>, memref<14xf32>, memref<2x14xf32>, memref<14xf32>) -> ()
+      csl.return
+    }
+    "csl_wrapper.yield"() <{"fields" = []}> : () -> ()
+  }) : () -> ()
+}
+
+// Accesses to a buffer saved by a previous apply read its row for that neighbour locally.
+// CHECK:      csl.func @receive_chunk_cb1(%offset_1: i16) {
+// CHECK:        "csl.member_call"(%0, %{{.*}}, %{{.*}}) <{field = "getRecvBufDsdByNeighbor"}>
+// CHECK:      csl.func @done_exchange_cb1() {
+// CHECK-NEXT:   %{{.*}} = memref.subview %accumulator[1, 0] [1, 14] [1, 1] : memref<2x14xf32> to memref<14xf32, strided<[1], offset: 14>>
+// CHECK-NOT:    getRecvBufDsdByNeighbor
+// CHECK:        csl.return
