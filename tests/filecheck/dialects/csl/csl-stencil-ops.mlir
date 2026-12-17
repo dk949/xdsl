@@ -300,3 +300,45 @@ builtin.module {
 // CHECK-GENERIC-NEXT:     "func.return"() : () -> ()
 // CHECK-GENERIC-NEXT:   }) : () -> ()
 // CHECK-GENERIC-NEXT: }) : () -> ()
+
+// -----
+
+builtin.module {
+  func.func @no_results(%a: memref<4xf32>, %acc: memref<1x4xf32>) {
+    csl_stencil.apply(%a : memref<4xf32>, %acc : memref<1x4xf32>) -> () <{num_chunks = 1 : i64, operandSegmentSizes = array<i32: 1, 1, 0, 0, 0>, swaps = [#csl_stencil.exchange<to [-1, 0]>], topo = #dmp.topo<2x2>}> ({
+    ^bb0(%0: memref<1x4xf32>, %1: index, %2: memref<1x4xf32>):
+      csl_stencil.yield %2 : memref<1x4xf32>
+    }, {
+    ^bb1(%3: memref<4xf32>, %4: memref<1x4xf32>):
+      csl_stencil.yield
+    })
+    func.return
+  }
+}
+
+// CHECK:      builtin.module {
+// CHECK-NEXT:   func.func @no_results(%a: memref<4xf32>, %acc: memref<1x4xf32>) {
+// CHECK-NEXT:     csl_stencil.apply(%a : memref<4xf32>, %acc : memref<1x4xf32>) -> () <{num_chunks = 1 : i64, operandSegmentSizes = array<i32: 1, 1, 0, 0, 0>, swaps = [#csl_stencil.exchange<to [-1, 0]>], topo = #dmp.topo<2x2>}> ({
+// CHECK-NEXT:     ^bb0(%0: memref<1x4xf32>, %1: index, %2: memref<1x4xf32>):
+// CHECK-NEXT:       csl_stencil.yield %2 : memref<1x4xf32>
+// CHECK-NEXT:     }, {
+// CHECK-NEXT:     ^bb0(%3: memref<4xf32>, %4: memref<1x4xf32>):
+// CHECK-NEXT:       csl_stencil.yield
+// CHECK-NEXT:     })
+// CHECK-NEXT:     func.return
+// CHECK-NEXT:   }
+// CHECK-NEXT: }
+
+// CHECK-GENERIC:      "builtin.module"() ({
+// CHECK-GENERIC-NEXT:   "func.func"() <{sym_name = "no_results", function_type = (memref<4xf32>, memref<1x4xf32>) -> ()}> ({
+// CHECK-GENERIC-NEXT:   ^bb0(%a: memref<4xf32>, %acc: memref<1x4xf32>):
+// CHECK-GENERIC-NEXT:     "csl_stencil.apply"(%a, %acc) <{num_chunks = 1 : i64, operandSegmentSizes = array<i32: 1, 1, 0, 0, 0>, swaps = [#csl_stencil.exchange<to [-1, 0]>], topo = #dmp.topo<2x2>}> ({
+// CHECK-GENERIC-NEXT:     ^bb0(%0: memref<1x4xf32>, %1: index, %2: memref<1x4xf32>):
+// CHECK-GENERIC-NEXT:       "csl_stencil.yield"(%2) : (memref<1x4xf32>) -> ()
+// CHECK-GENERIC-NEXT:     }, {
+// CHECK-GENERIC-NEXT:     ^bb0(%3: memref<4xf32>, %4: memref<1x4xf32>):
+// CHECK-GENERIC-NEXT:       "csl_stencil.yield"() : () -> ()
+// CHECK-GENERIC-NEXT:     }) : (memref<4xf32>, memref<1x4xf32>) -> ()
+// CHECK-GENERIC-NEXT:     "func.return"() : () -> ()
+// CHECK-GENERIC-NEXT:   }) : () -> ()
+// CHECK-GENERIC-NEXT: }) : () -> ()
