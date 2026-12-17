@@ -2,7 +2,7 @@ from dataclasses import dataclass
 
 from xdsl.builder import ImplicitBuilder
 from xdsl.context import Context
-from xdsl.dialects import arith, csl, csl_stencil, csl_wrapper, scf
+from xdsl.dialects import arith, csl, csl_stencil, csl_wrapper, memref, scf
 from xdsl.dialects.builtin import (
     FunctionType,
     IndexType,
@@ -16,6 +16,7 @@ from xdsl.ir import (
     Operation,
     OpResult,
     Region,
+    SSAValue,
 )
 from xdsl.passes import ModulePass
 from xdsl.pattern_rewriter import (
@@ -265,27 +266,73 @@ class ConvertForLoopToCallGraphPass(RewritePattern):
 
 
 @dataclass(frozen=True)
-class CopyArithConstants(RewritePattern):
-    """ """
+class LocalizeCrossFuncUses(RewritePattern):
+    """
+    Fixes cross-function uses:
+      * `arith.constant`: copied next to each use
+      * `memref.alloc`: hoisted in front of the enclosing function
+      * any other value is passed through a module-level csl var
+    """
 
-    @op_type_rewrite_pattern
-    def match_and_rewrite(self, op: arith.ConstantOp, rewriter: PatternRewriter, /):
-        if not (parent_func := self._get_enclosing_function(op)):
+    def match_and_rewrite(self, op: Operation, rewriter: PatternRewriter, /):
+        if not op.results or not (func := self._get_enclosing_function(op)):
             return
-        for use in list(op.result.uses):
-            use_func = self._get_enclosing_function(use.operation)
-            if use_func != parent_func:
-                rewriter.insert(cln := op.clone(), InsertPoint.before(use.operation))
-                rewriter.replace_uses_with_if(
-                    op.result,
-                    cln.result,
-                    lambda x: x == use,
-                )
+
+        for res in op.results:
+            users = {
+                use.operation
+                for use in res.uses
+                if self._get_enclosing_function(use.operation) is not func
+            }
+            if not users:
+                continue
+
+            match op:
+                case memref.AllocOp():
+                    assert not op.dynamic_sizes, "not implemented"
+                    assert not op.symbol_operands, "not implemented"
+                    rewriter.insert(alloc := op.clone(), InsertPoint.before(func))
+                    rewriter.replace(op, [], new_results=alloc.results)
+                case arith.ConstantOp():
+                    for user in users:
+                        self._replace_for_user(
+                            rewriter,
+                            user,
+                            from_val=res,
+                            to_val=op.clone(),
+                        )
+                case _:
+                    var = csl.VariableOp.from_type(res.type)
+                    var.res.name_hint = res.name_hint
+                    rewriter.insert(var, InsertPoint.before(func))
+                    rewriter.insert(csl.StoreVarOp(var, res), InsertPoint.after(op))
+                    for user in users:
+                        self._replace_for_user(
+                            rewriter,
+                            user,
+                            from_val=res,
+                            to_val=csl.LoadVarOp(var),
+                        )
 
     @staticmethod
-    def _get_enclosing_function(op: Operation) -> csl.FuncOp | None:
+    def _replace_for_user(
+        rewriter: PatternRewriter,
+        user: Operation,
+        *,
+        from_val: SSAValue,
+        to_val: Operation,
+    ):
+        """Inserts `local_op` before `user`, and makes `user` use its result instead of `val`."""
+        rewriter.insert(to_val, InsertPoint.before(user))
+        to_val.results[0].name_hint = from_val.name_hint
+        rewriter.replace_uses_with_if(
+            from_val, to_val.results[0], lambda use: use.operation is user
+        )
+
+    @staticmethod
+    def _get_enclosing_function(op: Operation) -> csl.FuncOp | csl.TaskOp | None:
         parent = op.parent_op()
-        while parent and not isinstance(parent, csl.FuncOp):
+        while parent and not isinstance(parent, csl.FuncOp | csl.TaskOp):
             parent = parent.parent_op()
         return parent
 
@@ -316,5 +363,5 @@ class CslStencilHandleAsyncControlFlow(ModulePass):
         )
         module_pass.rewrite_module(op)
         PatternRewriteWalker(
-            CopyArithConstants(), apply_recursively=False
+            LocalizeCrossFuncUses(), apply_recursively=False
         ).rewrite_module(op)
