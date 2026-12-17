@@ -509,7 +509,16 @@ class ReselectLinalgOutsFromInputs(RewritePattern):
     """
     Reselects the DPS `outs` of a linalg op if it is one of its inputs.
       * select `writable` tensor input with no later use, or else
-      * select linalg op input with no later use
+      * select linalg op input with no later use, or else
+      * allocate a new tensor, unless `outs` is read-only
+
+    If `outs` is not an input but has a later use, it is replaced by a copy, unless it
+    is read-only.
+
+    The buffer of `outs` is overwritten in place, so it must not be read later. This
+    cannot be left to one-shot-bufferize: `csl_stencil.apply` is unregistered in MLIR,
+    so its regions are assumed to be graph regions, in which read-after-write conflicts
+    go undetected. Only writes to read-only tensors reliably cause an allocation.
     """
 
     @op_type_rewrite_pattern
@@ -519,20 +528,23 @@ class ReselectLinalgOutsFromInputs(RewritePattern):
         rewriter: PatternRewriter,
         /,
     ):
-        # only apply rewrite when re-selecting `outs` from `ins`
-        if (
-            op.outputs[0] not in op.inputs
-            or self.is_writable(op.outputs[0])
-            or len(op.outputs) != 1
+        if len(op.outputs) != 1 or not isa(op.outputs[0].type, TensorType[Attribute]):
+            return
+
+        old_out = op.outputs[0]
+        out_is_input = old_out in op.inputs
+        if self.has_no_use_after(old_out, op) and (
+            self.is_writable(old_out) or not out_is_input
         ):
             return
 
         # the new `outs` to re-select
         out: SSAValue | None = None
 
-        for arg in op.inputs:
+        # only re-select `outs` from `ins` if it already is one of them
+        for arg in op.inputs if out_is_input else ():
             # reselect outs that has no later use to avoid read-after-write conflicts
-            if arg.has_one_use():
+            if self.has_no_use_after(arg, op):
                 # check for a `writable` input with no later uses and break immediately
                 if self.is_writable(arg):
                     out = arg
@@ -544,18 +556,60 @@ class ReselectLinalgOutsFromInputs(RewritePattern):
                 ):
                     out = arg
 
-        # replace the op with `out` as `output[0]`
-        if out:
-            rewriter.replace(
-                op,
-                type(op).build(
-                    operands=[op.inputs, [out]],
-                    result_types=op.result_types,
-                    regions=[op.detach_region(r) for r in op.regions],
-                    properties=op.properties,
-                    attributes=op.attributes,
-                ),
+        if out is None:
+            if self.is_read_only(old_out):
+                return
+            # unlike `tensor.empty`, `alloc_tensor` ops are not merged by cse
+            alloc = bufferization.AllocTensorOp(
+                old_out.type,
+                # `op` may read the initial value of an `outs` that is not an input
+                copy=None if out_is_input else old_out,
             )
+            rewriter.insert(alloc, InsertPoint.before(op))
+            out = alloc.tensor
+
+        if out is old_out:
+            return
+
+        # replace the op with `out` as `output[0]`
+        rewriter.replace(
+            op,
+            type(op).build(
+                operands=[op.inputs, [out]],
+                result_types=op.result_types,
+                regions=[op.detach_region(r) for r in op.regions],
+                properties=op.properties,
+                attributes=op.attributes,
+            ),
+        )
+
+    @staticmethod
+    def has_no_use_after(val: SSAValue, op: Operation) -> bool:
+        return all(
+            use.operation is op
+            or (
+                # other ops (e.g. `extract_slice`) may return aliases of `val`
+                isinstance(
+                    use.operation,
+                    linalg.abstract_ops.NamedOperation
+                    | linalg.ops.GenericOp
+                    | bufferization.AllocTensorOp,
+                )
+                and use.operation.is_before_in_block(op)
+            )
+            for use in val.uses
+        )
+
+    @staticmethod
+    def is_read_only(val: SSAValue) -> bool:
+        """Returns if `val` is (a slice of) a `to_tensor` result that is not `writable`."""
+        while isinstance(val, OpResult) and isinstance(val.op, tensor.ExtractSliceOp):
+            val = val.op.source
+        return (
+            isinstance(val, OpResult)
+            and isinstance(val.op, bufferization.ToTensorOp)
+            and val.op.writable is None
+        )
 
     @staticmethod
     def is_writable(val: SSAValue) -> bool:
@@ -577,8 +631,10 @@ class CslStencilBufferize(ModulePass):
 
     In preparation for bufferization with minimal overhead, linalg ops `outs` are set as follows:
       if a linalg op's destination is one of its inputs
-      1. prefer a `writable` input with no other uses
-      2. prefer a linalg op input with no other uses
+      1. prefer a `writable` input with no later uses
+      2. prefer a linalg op input with no later uses
+      3. otherwise, allocate a new tensor unless the destination is read-only
+      if it is not one of its inputs but is used later, it is replaced by a copy
     """
 
     name = "csl-stencil-bufferize"
